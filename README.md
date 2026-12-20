@@ -1,0 +1,40 @@
+# How much memory does optimal paging need?
+
+[Read the AMS manuscript](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Numerical checks](checks/results.txt) · [Simulation counts](experiments/simulation.csv)
+
+A cache with three slots can match a manager who already knows which pages are popular using a control variable with four possible settings. Three settings cannot always do this, even with randomized decisions. The rule observes the unordered resident set and request number separately. It learns over time from independent requests with a fixed distribution.
+
+## Main results
+
+| Question | Result | Manuscript |
+| --- | --- | --- |
+| How many control states are necessary? | Exactly $m+1$ for $m\ge 2$ slots with a larger catalogue. One rule covers unknown finite and countable catalogues. | Theorem 1.2 and Corollary 3.3 |
+| Can LRU-2 minimize the next miss probability after every observed history? | An eight-request example gives 8/25 for LRU-2 versus 7/25 for a feasible competitor. It recurs after warm-up. | Proposition 5.1 |
+| Can the last K timestamps of each page recover the entire LRU-K cache? | With the stated ties and more pages than slots, exactly for K = 1 or at most two slots. | Proposition 5.2 |
+| How long should the history be? | Against an optimal online cache with one fewer slot, the worst ratio is bounded exactly when K grows at least logarithmically in capacity. The paper gives the asymptotic constants. | Theorem 1.3 and Corollary 6.1 |
+| Can a smaller cache do much better from empty? | On the specified workload the ratio of expected misses exceeds 2.04 for every horizon of at least 100 million requests and 2.635 in the limit. | Theorem 8.2 |
+| How does ordinary LRU compare with full foresight? | A bound linear in one plus subset entropy holds for every horizon. It is sharp in order. | Theorem 1.4 |
+
+## Scope
+
+Demand paging requires admission on every miss and keeps the resident set unchanged on hits. The minimum-state learner counts all persistent information beyond the request number and unordered set. A time-homogeneous finite controller with no clock cannot be universally optimal. Convergence can be slow.
+
+The counterexample addresses the sentence after Theorem 3.4 in [O’Neil, O’Neil and Weikum (1999)](https://doi.org/10.1145/300515.300518). The one-fewer-slot guarantee in their Theorem 3.9 survives for competitors whose entire set can be recovered from the censored history. The long-run separation allows a controller to use cache membership. The offline result addresses the first question in Section 6 of [Kumar, Levin, Naor and Panigrahi (2026)](https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2).
+
+The finite comparison uses 4,096 pages of probability 5/20,512 and 32 pages of probability 1/20,512. LRU-2 has 4,098 slots. The timeout policy has 4,096 core slots and one spare, with a timeout of 102,560 requests. It is a separate algorithm from the minimum-state learner. Measured pooled ratios were 2.01 over the shorter windows and 2.30 over three runs of 100 million requests from empty. The mathematical bounds compare expectations. The simulation uses synthetic independent draws.
+
+## Reproduction
+
+Run these commands at the repository root. Each target can be used independently.
+
+```sh
+make check
+make reproduce
+make paper
+```
+
+- `make check` uses Python 3.10 or later and the standard library. Leave assertions enabled. [learner.py](checks/learner.py) implements both clocks and the control encoding. [verify.py](checks/verify.py) checks the posterior by exhaustive enumeration, tests reconstruction and evaluates the timeout estimates. [rank.py](checks/rank.py) encloses the rank integral using rational arithmetic and outward rounding. Decimal output is for readability.
+- `make reproduce` compiles [simulate.cpp](experiments/simulate.cpp) with C++17, runs the six rows and compares the output to the CSV. The executable takes the seed, warm-up length and measured length as positional arguments. Counts were generated with GCC 14.2 and libstdc++. Implementations of `std::uniform_int_distribution` can differ between libraries. The same seeds are reused across windows.
+- `make paper` compiles the manuscript with Tectonic. The source uses the AMS `amsart` class. A standard TeX installation with the required packages can also build it with two passes of pdfLaTeX from the paper directory.
+
+This repository contains a research manuscript and executable checks. The proofs have not been independently peer reviewed or formalized in Lean.

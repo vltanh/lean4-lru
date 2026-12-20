@@ -1,0 +1,22 @@
+python3 checks/learner.py
+Decoding, test logic and admission checked on 198190 tests
+Expanding schedule and large-label transitions checked
+python3 checks/verify.py
+All 6561 words checked. Consistent histories and resident sets: [('CABBAACA', 'AC'), ('CBBBAACA', 'AC')]
+Next A, B, C conditional probabilities: 2/5 8/25 7/25
+Full-state collision checked from empty and with common warm prefix.
+415056 four-label histories checked for two-slot reconstruction
+Collision family checked for m=3..10, K=2..10
+Cold residence time, upper bound: 3929326.136925905
+Time-average cold core count, upper bound: 0.0003910992304109842
+Timeout miss rate, upper bound: 0.0015113867198187228
+Timeout additive cost, upper bound: 43615.821585922684
+python3 checks/rank.py
+Cold residence time, upper bound: 3929326.136925905
+Time-average cold core count, upper bound: 0.0003910992304109842
+Timeout miss rate, upper bound: 0.0015113867198187228
+Timeout additive cost, upper bound: 43615.821585922684
+Protected cold pages, lower bound: 14.928134712538318
+LRU-2, miss rate lower bound: 0.003983645614769563
+Certified ratio > 2.635 against the timeout policy
+Cold-start expected count ratio > 2.04 for N >= 100,000,000

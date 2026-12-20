@@ -1,0 +1,1388 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.03in,headheight=14pt,headsep=15pt]{geometry}
+\usepackage{amssymb,booktabs,xcolor,microtype}
+\definecolor{ink}{HTML}{174B66}
+\usepackage[colorlinks=true,allcolors=ink,pdftitle={How much memory does optimal paging need?}]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\opt}{\mathrm{OPT}}
+\newcommand{\LR}{\mathrm{LRU}}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\gap}{\mathord{\cdot}}
+\newcommand{\miss}{\mathsf M}
+\newcommand{\sub}[1]{\par\smallskip\noindent{\color{ink}\bfseries #1.}\enspace}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\core}{\mathcal C}
+\newcommand{\Set}{\mathcal S}
+\setlength{\parindent}{1.15em}
+\linespread{1.035}
+\raggedbottom
+\emergencystretch=1em
+\title[How much memory does optimal paging need?]{How much memory does optimal paging need?\\
+Learning, LRU-$K$, and the price of recency}
+\date{December 20, 2026. Research manuscript}
+\subjclass[2020]{Primary 68W27, 68W40; Secondary 60C05, 68P20}
+\keywords{Demand paging, learning with finite memory, independent reference model,
+LRU-$K$, stochastic competitive analysis}
+\begin{document}
+\begin{abstract}
+How much does a computer have to remember about past requests to cache
+as well as someone who knows which pages are popular? Suppose requests
+are independent draws from an unknown fixed distribution and the cache
+holds $m\ge2$ pages, fewer than the catalogue. If the cache can see its contents and
+the request number, it needs exactly $m+1$ settings of a control
+variable to learn to miss as rarely in the long run as a policy
+that knows the probabilities.
+One can label a single temporary page in $m$ ways. Just one additional
+state lets the cache learn. With only $m$ states even randomized rules
+fail on some distribution. The learning rule even works on a countable
+catalogue whose size is unknown.
+
+We also give an eight-request counterexample to a published pointwise
+optimality claim for LRU-2, explain why a more restricted comparison
+survives, and determine the worst loss of LRU-$K$ against a smaller cache
+as $K$ varies. In a concrete example with two popularity levels, LRU-2
+has more than twice as many expected misses as a simple cache with one
+fewer slot, for every run of at least 100 million requests from empty.
+For ordinary LRU we answer the subset-entropy question of
+Kumar, Levin, Naor and Panigrahi, obtaining a sharp linear dependence
+against an opponent who sees all future requests.
+\end{abstract}
+\maketitle
+\section{Introduction}
+A database keeps frequently read pages in fast memory. When a query
+asks for a missing page, the database must fetch it. If memory is full,
+which page should make room? Even when each query is an independent
+draw, the answer depends on what the system has learned.
+
+Imagine three slots and a catalogue of a thousand pages. A manager who
+knows the request probabilities can reserve two slots for the most
+popular pages and use the third for everything else. Our first result says
+that a manager who starts without that information can match that long-run performance
+with just four possible settings of a control variable. Three settings
+identify which resident is temporary. The fourth records the outcome of
+a test. Three settings alone cannot do the job, even with random choices
+and unlimited computation per request.
+
+There are two important qualifications. The manager can read the number
+of requests served so far. The theorem counts the extra information that
+persists between requests, in addition to that counter and the unordered
+list of resident pages. It also concerns learning over time. Very similar
+popularities can take a long time to distinguish.
+
+\sub{The model}
+A finite catalogue has $n$ pages with probabilities $p_i>0$ summing to
+one. Requests $X_1,X_2,\ldots$ are i.i.d. This is the independent
+reference model (IRM). Capacity is $2\le m<n$ unless otherwise stated.
+A demand policy starts empty, keeps the resident set on a hit, and on a
+miss loads the requested page, evicting one old resident if full. There
+is no prefetch or bypass. Let $C_t$ be the set after $t$ requests.
+The cost is one per miss. Write $\miss(A)$ for the limiting expected
+average cost of policy $A$ when the limit exists. Let $g_m(p)$ denote
+the optimal rate for an online policy that knows the probabilities
+but cannot see future requests.
+
+\begin{definition}[Control states]
+At time $t$ a policy has access to $t,C_t$ and a state $z_t$ from
+an alphabet of size $s$. Its next state and resident set are functions of
+these data, the next request, and optionally fresh independent random
+bits. An ordering of physical slots, any stored random seed, or any
+other persistent information used by the policy counts towards $s$.
+The time and unordered set are supplied separately. A universal
+policy may use $n$ and $m$ and has to work for every positive law.
+\end{definition}
+
+\begin{theorem}[Exact memory threshold]\label{threshold}
+The minimum number of control states for universal attainment of
+$g_m(p)$ is $m+1$. The following quantitative statements hold.
+\begin{enumerate}
+\item A deterministic rule using $m+1$ states has next-request miss
+probability $g_m(p)+O_p(t^{-\eta})$ for some $\eta=\eta(p,m)>0$.
+Its empirical miss rate converges almost surely to $g_m(p)$.
+\item For any rule with at most $m$ states, even randomized and
+time-dependent, a uniform mixture over assignments of two fixed
+popularity levels incurs a strictly positive excess in limiting inferior
+expected average cost. The bound holds for each finite horizon up to
+an additive initialization term.
+\end{enumerate}
+\end{theorem}
+Here the subscript in $O_p$ indicates dependence on the fixed probability
+vector and the cache size. It is an ordinary numerical bound.
+The storage in binary digits is $\lceil\log_2(m+1)\rceil$ in this model.
+Without the external clock, no fixed time-homogeneous finite controller
+is universally optimal. Section~\ref{learning} gives the algorithm and
+Section~\ref{lower} proves necessity. A single version of the upper
+bound works simultaneously on all finite and countably infinite
+catalogues of integer labels, without knowing their sizes.
+
+\sub{From information to page replacement}
+LRU-$K$ evicts the resident whose $K$th most recent request was
+longest ago. LRU-1 is ordinary least recently used (LRU) replacement.
+O'Neil, O'Neil and Weikum \cite{jacm} studied a uniformly permuted
+assignment of known probabilities to labels. Their conditional ranking
+argument is useful. Its application to the entire resident set requires
+care. Section~\ref{conditional} gives the following distinctions.
+\begin{itemize}
+\item With two slots and three pages, two feasible rules have conditional
+miss probabilities $8/25$ and $7/25$ given the same observed history.
+LRU-2 incurs the larger cost. The conditional ratio can be arbitrarily
+large for every $m,K\ge2$.
+\item The smaller-cache conclusion of \cite[Theorem 3.9]{jacm} remains
+valid for competitors whose whole cache is determined by the censored
+history. We characterize exactly when LRU-$K$ itself has this property.
+\end{itemize}
+
+What if a controller can also inspect its own cache? Let $R_{m,K}$
+be the supremum, over all finite positive laws with $n>m$, of
+$\miss(\LR\text{-}K,m)/g_{m-1}(p)$. A smaller, uninformed controller
+from Theorem~\ref{threshold} attains that denominator whenever $m\ge3$.
+The case of a one-slot competitor needs no learning. Set
+\[
+ F_K(y)=1-e^{-y}\sum_{j=0}^{K-1}\frac{y^j}{j!},\qquad
+ \alpha_K=\sup_{y>0}F_K(y)/y .
+\]
+All logarithms are natural unless a base is indicated.
+\begin{theorem}[History length and worst loss]\label{sharp}
+As $m\to\infty$, for fixed $K$,
+\[
+              R_{m,K}\sim\alpha_K\log m.
+\]
+For every integer sequence $K=K(m)\to\infty$,
+\[
+ R_{m,K}\sim z_{m,K},\qquad
+ z_{m,K}>1,\qquad z_{m,K}-1-\log z_{m,K}=\frac{\log m}{K}.
+\]
+Both equivalences still hold with a uniformly hidden assignment and a
+smaller competitor restricted to the unordered cache and last request
+times of all labels, without a designated spare. In this variant use
+the infimum of permutation-averaged miss rates over such competitors
+in the denominator, and the permutation-averaged rate in the numerator. Moreover if
+$K/\log m\to\infty$ and $\log K=o(\log m)$,
+then in both comparisons
+\[
+             R_{m,K}-1\sim\sqrt{2\log m/K}.
+\]
+\end{theorem}
+Thus a fixed history length can lose a logarithmic factor. When
+$K\sim c\log m$ the factor tends to a constant strictly above one,
+and when $K/\log m\to\infty$ it tends to one. Sections~\ref{loss}
+and~\ref{unordered} give the proof. In Section~\ref{finite} a concrete
+4098-slot LRU-2 cache has over $2.635$ times the long-run miss rate of a
+4097-slot cache using a timeout and one spare. On this workload each
+popular page is five times as likely as each less popular page.
+Even charging the smaller cache for learning from scratch, the ratio
+of expected total misses exceeds $2.04$ at every horizon of at least
+$10^8$ requests.
+
+\sub{Comparison with a clairvoyant cache}
+Now both policies have $k$ slots and the opponent knows the entire
+sequence. Sort $p_1\ge\cdots\ge p_n$, put
+\[
+ B=\sup_{u>0}|\{i\le k:u\le p_i<2u\}|,
+ \qquad
+ \HH=\max_{1\le |S|\le k} H_2(p\mid S),
+\]
+where $H_2$ is Shannon entropy in bits after normalizing the probabilities
+on $S$. Here $1\le k\le n$ and a smaller catalogue can be handled
+by reducing the capacity to its size.
+\begin{theorem}[Ordinary LRU]\label{entropy}
+For every horizon $N$ and every i.i.d. law, from empty caches,
+\[
+ \E\LR_k(N)\le C(1+\log B)\,\E\opt_k(N)
+              \le C'(1+\HH)\,\E\opt_k(N)
+\]
+with universal constants. Both dependences are sharp in order in the
+worst case.
+\end{theorem}
+Here $\opt$ is the minimum number of misses with full foresight.
+Theorem~\ref{entropy} answers the first question in
+\cite[Section 6]{kl}. The additive one covers arbitrarily small
+entropy. The proof in Section~\ref{entropyproof} uses the frequencies
+of just the $k$ most popular pages to define $B$.
+For example, the top $k$ probabilities can be proportional to
+$2^{-1},\ldots,2^{-k}$ and followed by $k$ equal probabilities smaller
+than the last of these. Then $B=1$ while $\HH=\log_2 k$.
+
+\section{Prior work}
+\sub{Three different benchmarks}
+B\'el\'ady's furthest-in-the-future rule \cite{belady} minimizes faults
+given the realized sequence. Aho, Denning and Ullman \cite{adu} studied
+optimal replacement with probabilistic information. Under the IRM one
+can evict a resident of smallest probability. This is the known-law
+benchmark we derive in Section~\ref{learning}. In a model allowing
+immediate rejection of a miss, one can keep the $m$ most likely pages
+permanently. Demand paging instead needs room to serve the miss. This
+difference matters even in a three-page example.
+
+Sleator and Tarjan \cite{st} studied worst-case comparison with the
+offline optimum. Their bound for deterministic LRU grows linearly with
+capacity. Fiat and coauthors \cite{fiat} established logarithmic
+randomized bounds and the harmonic lower bound. Independent uniform
+requests on one more page than fits already exhibit a harmonic gap.
+This lower bound involves foresight. The loss in Theorem~\ref{sharp}
+is possible even when both algorithms are online.
+
+\sub{Request histories and implementation choices}
+The SIGMOD paper \cite{sig} introduced LRU-$K$ for database buffering.
+The COMFORT account \cite{comfort} develops the rationale and reports
+workload experiments. The JACM paper \cite{jacm} specifies a prior over
+label assignments and analyzes posterior probabilities using the visible
+occurrences of each page and the positions of erased requests. Its
+Definition 3.6 requires the cache to be recoverable from the time and
+the observation. The sentence following Theorem 3.4 asserts pointwise
+minimization. Its Theorem 3.9 makes a distinct resource comparison and
+the paragraph following that theorem returns to full optimality.
+We separate those assertions. Our conditional counterexample uses the
+paper's prior, with all pages already seen twice. Our long-run examples
+allow actual cache membership to convey information.
+
+Practical variants make additional decisions. The 2Q design of Johnson
+and Shasha \cite{twoq} uses queues to separate different patterns of reuse.
+The recent Quasar account \cite{quasar} illustrates why database designers
+still consider LRU-2 under long scans. Correlated references, bounded
+ghost histories, admission rules and concurrency can all change performance.
+We analyze the full-history mathematical rule. A system benchmark would
+also have to measure CPU time, synchronization, warm-up and workload shifts.
+
+\sub{Learning and the meaning of memory}
+Cover's finite-memory bandit and testing constructions \cite{cover68,cover69}
+show how time-dependent tests can accumulate statistical evidence with
+few retained states. Cover and Hellman \cite{ch} analyze time-invariant
+finite memory. In paging each observation may force the replacement of
+a page. A hypothesis about the popular set has to coexist with every
+possible outside request. This gives the factor $n-m+1$ in our lower
+bound. Conversely, one shared extra state can record a test because
+the current set and a time-dependent modular sum identify its subject.
+
+Bura and coauthors \cite{bura} analyze regret for learning popular
+objects, including LFU-Lite and a partial observation model. Zhang,
+Alouf and Neglia \cite{zhang} reduce memory in online caching through
+dimension reduction. These approaches address finite performance and
+storage costs of different estimators. Here the benchmark is the
+known-law demand policy. The sharp parameter is the number of persistent
+settings \emph{for a fixed resident set}. Our algorithm uses an external
+clock, and its convergence exponent depends on popularity gaps.
+It does not provide a distribution-free fast learning guarantee.
+If physical order can be read, it has to be charged to the storage
+budget. For example, for $m\ge3$, $m!$ possible orders can encode the
+$m+1$ states without another field, if rearrangement is free.
+
+\sub{Stationary analysis and characteristic times}
+Fagin \cite{fagin} related LRU miss ratios and working sets in a
+large-system limit. Fill and Holst \cite{fill} study the related
+move-to-front search cost. Fricker, Robert and Roberts \cite{frr} and
+Jiang, Nain and Towsley \cite{jnt} analyze characteristic-time or
+time-to-live approximations. We use Poissonization as an exact way to
+generate recency ranks. We also solve a characteristic-time equation,
+but only to choose a deterministic block length for a lower bound on
+the offline cost. No approximation to a random eviction time is needed.
+
+Garetto, Leonardi and Martina \cite{glm} study a broad range of policies
+under a decoupling approximation, including probabilistic insertion and
+a multistage scheme called $k$-LRU. That cascade differs from ranking
+pages by a $K$th access time. Gast and Van Houdt \cite{gast} analyze
+stationary and transient behavior of list-based schemes. Our timeout
+analysis counts transitions of the protected set directly.
+
+\sub{Subset entropy}
+Kumar, Levin, Naor and Panigrahi \cite{kl} introduced the maximum entropy
+over restricted supports and connected it to groups of comparable
+probabilities. They obtain linear dependence for other policies and
+a cubic bound for LRU. Their Appendix F already exhibits a logarithmic
+LRU loss relative to static tail mass. Multiplying a tail-mass comparison
+by a separate estimate for clairvoyance loses information. We charge
+each added tail page on a truncated probability scale shared by the
+online upper bound and the offline lower bound. The key estimate controls
+the popularity times age of the page at a random rank. Our history-length
+law addresses a different comparator and includes the leading constant.
+
+\section{Learning the known-law optimum}\label{learning}
+\sub{The oracle and its cost}
+Write $h=m-1$. An optimal core $H$ consists of $h$ pages of largest
+probability, ties arbitrary. Write $r_H=\sum_{i\notin H}p_i$.
+\begin{lemma}\label{oracle}
+For the known-law problem,
+\[
+             g_m(p)=r_H-\frac{\sum_{i\notin H}p_i^2}{r_H}.
+\]
+\end{lemma}
+\begin{proof}
+Here is a finite-horizon exchange proof of the classical policy
+\cite{adu}. For two full caches differing in one page, the optimal
+remaining costs differ by at most one. Simulate the other cache,
+using the same evictions on common misses whenever possible. If it
+discards its exceptional page, discard ours and coalesce. A request
+for its exceptional page costs us one and permits coalescence. A
+request for ours saves one and leaves at most one discrepancy.
+This gives the bound in both directions.
+
+Let $V_l$ be the optimal cost for $l$ more requests. For
+$A=S\cup\{a\}$ and $B=S\cup\{b\}$ with $p_a\ge p_b$,
+induct on $l$ to prove $V_l(A)\le V_l(B)$. The assertion starts at
+zero. Common hits use induction. On common misses mimic the choice
+from $B$, substituting $a$ for $b$ in the eviction if needed.
+For the requests $a,b$, if $B$ evicts $b$ on $a$, let $A$ evict $a$
+on $b$. The difference in favor of $A$ is $p_a-p_b$.
+Otherwise both can evict the same page of $S$ on their respective
+misses and reach the same cache $D$. Writing $V=V_{l-1}$, the
+difference in favor of $A$ is then
+\[
+  (p_a-p_b)(1+V(D)-V(A))+p_b(V(B)-V(A))\ge0.
+\]
+The first term uses the one-page bound. This proves the induction
+and shows that on a miss a least probable resident can be evicted.
+
+With ties broken consistently, once the chosen $h$ popular pages have
+been requested and the cache has filled, they stay. The spare eventually
+holds the most recent request outside $H$. Its limiting distribution
+is $p_i/r_H$ on the complement. Subtracting its hit probability from
+$r_H$ proves the formula. The same formula applies with $H$ empty for
+one slot.
+\end{proof}
+
+\sub{Encoding a test}
+Label the pages $0,\ldots,n-1$. The controller designates a core $H$
+of size $h$ and one spare page in $C\setminus H$. It has $m$ normal
+settings specifying the rank of that spare in the sorted resident set.
+The one additional setting is called \emph{touched}. Define
+\[
+                 c(H)=\sum_{i\in H}i \pmod n .
+\]
+For any fixed $C$ the $m$ possible cores have distinct colors. Knowing
+$C$ and $c(H)$ recovers the spare as the residue
+$\sum_{i\in C}i-c(H)$. Thus during a test for one specified color, a
+single touched setting is enough, irrespective of which spare is
+currently in use.
+
+Cycle $j=1,2,\ldots$ has $J=nh$ tests, one for each pair of a color
+and a rank $1,\ldots,h$ in lexicographic order. Each test has
+$D_j=1+\lfloor\log_4 j\rfloor$ observation requests followed by one
+decision request. The request index determines the cycle, color, rank
+and phase. No test index is retained.
+
+\begin{enumerate}
+\item During observations hold the core fixed. Serve requests outside
+the core in the spare, overwriting it on a miss. If the core has the
+scheduled color and its page of the scheduled rank is requested,
+set the control to touched and retain that setting through the
+observations. Otherwise keep the normal encoding unless already touched.
+\item On the decision request, if the color matches, the control is
+untouched, and the requested page lies outside the core, replace the
+tested core member by this page. On a spare hit the two pages exchange
+roles. On a miss overwrite the tested page and retain the spare.
+In every other case serve with the core fixed as before.
+Finish in a normal setting.
+\end{enumerate}
+Initially fill empty slots on misses. On first filling the cache choose
+a normal setting. The remainder of the current cycle can follow the same
+rules. The analysis starts with complete cycles. A direct implementation
+is included in the supplement.
+
+\sub{Why the tests select popular pages}
+For a cut between two distinct probabilities $a>b$, let $G$ be the
+pages of probability at least $a$, all others having probability at
+most $b$. Write
+\[
+        d(H)=\min(h,|G|)-|H\cap G|.
+\]
+Use only cuts with $b\le 1/2$, which includes every nontrivial cut.
+For any suboptimal core some such deficit is positive.
+\begin{lemma}\label{driftlearn}
+If the cache is full at the start of cycle $j$, then, conditional on
+its core $H$, the expected deficit at the next cycle satisfies
+\[
+ \E[d(H')\mid H]\le
+ \left(1-\frac{a}{h}(1-b)^{D_j}\right)d(H)+J(1-a)^{D_j}.
+\]
+\end{lemma}
+\begin{proof}
+Each test removes a member of $G$ with conditional probability at most
+$(1-a)^{D_j}$, since the tested page has to go untouched. If $d(H)>0$,
+there is a page outside $G$ in the core and a member of $G$ outside
+the core. Consider the scheduled test for that low page in the initial
+core. Unless a replacement has already occurred, its test is active,
+and a first replacement occurs there with probability at least
+$a(1-b)^{D_j}$. More precisely, the probability of \emph{some} replacement
+is at least the probability that the tested page is untouched times
+the initial outside mass $r_H$, by conditioning on no earlier replacement.
+On the first replacement, the entering label has the request law
+conditioned on the initial complement, since the test of inactivity
+involves only earlier requests. Thus the probability of a first admission
+from $G$ is at least $a(1-b)^{D_j}$. Subtract admissions from removals,
+using $\ind_{\{d>0\}}\ge d/h$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{threshold}, sufficiency]
+Put $\beta=-\log_4(1-b)\le1/2$ and $\gamma=-\log_4(1-a)>\beta$.
+Over cycles from $\lfloor j/2\rfloor$ to $j$, the multiplicative
+coefficient in Lemma~\ref{driftlearn} is at most $1-cj^{-\beta}$
+and the additive term at most $Cj^{-\gamma}$, for constants depending
+on the law. Iteration of the geometric sum bounds the expected
+deficit by
+\[
+        h\exp(-c' j^{1-\beta})+C'j^{-(\gamma-\beta)} .
+\]
+Here we may condition on a full cache at the beginning of the range.
+Failure to fill by then has exponentially small probability, by the
+union bound for the first appearances of $m$ fixed labels. Within a
+cycle, additional expected removals from $G$ cost at most
+$J(1-a)^{D_j}$. Summing over the finitely many cuts shows that at
+any deterministic time $t$ the probability of a suboptimal core is
+$O(t^{-\eta_0})$ for some $\eta_0>0$, since $t=\Theta(j\log(j+1))$.
+With all probabilities equal every core is optimal. A core change
+at a given test is also polynomially unlikely, by the bound
+$(1-\min_i p_i)^{D_j}$.
+
+Freeze the core at time $t-\lceil A\log t\rceil$ and couple to
+the actual process on the intervening requests. Except with polynomially
+small probability the starting core is optimal and there is no change.
+For the frozen process, independently of the starting spare, the last
+outside label has the required conditional law once there is an outside
+request. The chance of none is at most $(1-r_H)^{\lceil A\log t\rceil}$
+for an optimal $H$. Taking a fixed $A>0$ proves the pointwise rate
+with a possibly smaller exponent. The coupling bounds errors without
+conditioning the frozen process on successful tests.
+
+For the almost sure assertion, both suboptimal-core times and replacements
+have density zero almost surely. Indeed the expected fraction up to $T$
+decays polynomially, so Markov's inequality and Borel--Cantelli on
+dyadic $T$, followed by monotonicity of counts, apply. To account for
+the spare, define for any core $H$ and spare $s$
+\[
+ \mu_H=\sum_{i\notin H}p_i^2/r_H,\qquad
+ \psi(H,s)=(\mu_H-p_s)/r_H .
+\]
+This function has absolute value at most one. Under a frozen step its
+conditional expected decrease equals $\mu_H-p_s$, the difference
+between conditional miss probability and $r_H-\mu_H$.
+The actual step differs in potential by at most two on a replacement.
+Subtract the conditional expectation from each miss indicator and
+each frozen next potential. The resulting bounded martingale differences
+have averages tending to zero almost surely, by Azuma's inequality and
+Borel--Cantelli. Telescoping the actual potential leaves the average
+of $r_H-\mu_H$, which tends to $g_m(p)$ by Lemma~\ref{oracle}.
+\end{proof}
+
+\begin{corollary}[Unknown catalogue]\label{countable}
+On the nonnegative integers, one deterministic $(m+1)$-state rule
+attains the conclusions of Theorem~\ref{threshold}, part~(1) for every fixed
+law, including those with infinite support. This state count is
+minimal for this class.
+\end{corollary}
+\begin{proof}
+A support of size at most $m$ needs only the initial fill. Otherwise
+the exchange proof still works, since the horizon is finite, each
+eviction has finitely many choices and all sums converge absolutely.
+The largest $h$ probabilities exist. For any positive threshold only
+finitely many probabilities exceed it.
+
+In cycle $j$ replace $n$ by $N_j=m+\lfloor\log_2 j\rfloor$. Call
+labels smaller than $N_j$ eligible. Test only cores all of whose
+members are eligible, with the same modular encoding. If a touched
+state has an ineligible resident, that resident must be the spare.
+This resolves decoding even when the observations include very
+large labels. For a core containing an ineligible label, skip the
+test and on the decision request replace its largest ineligible
+member whenever the request is outside the core. All replacements
+use the same spare convention as before. Every test still ends
+in a normal state.
+
+Use the finitely many cuts immediately below each distinct probability
+among the top $h$, including the cut below the entire last tie class.
+For each cut, all members of $G$ are eligible from some cycle onward.
+Ineligible victims then contribute no removals from $G$. On a deficient
+core with an ineligible member the very first decision admits from $G$
+with probability at least $a$. Otherwise the original first-replacement
+proof applies, even if a later replacement introduces an ineligible page.
+Lemma~\ref{driftlearn} holds with $J=hN_j=O(\log(j+1))$.
+The geometric sum gains only a logarithmic factor and
+$t=\Theta(j\log^2(j+1))$. A change from an optimal core requires
+missing a page of probability at least the $h$th largest for the
+entire test, once all optimal cores are eligible. A suboptimal core
+at the start of a test already has polynomially small probability.
+Thus the coupling and almost sure proof apply unchanged. Minimality
+follows by restricting to a fixed finite catalogue and applying
+the lower bound below.
+\end{proof}
+
+\section{Why one fewer setting cannot suffice}\label{lower}
+The obstacle is the number of different cache contents that a single
+popularity hypothesis must be able to produce after one request. We
+give a quantitative bound so that the proof also covers controllers
+that concentrate their learning in occasional time intervals.
+
+\begin{proof}[Proof of Theorem~\ref{threshold}, necessity]
+Let $h=m-1$, $d=n-m+1$, and $L=\binom nh$. For each $h$-set $H$
+consider the law having probability $a$ on each member and $b$ on
+each other page, with $a>b>0$ and $ha+db=1$. The same controller
+must handle every $H$. The optimal long-run rate is $(d-1)b$.
+For a full cache $C$ the excess next-request cost is exactly
+$(a-b)|H\setminus C|$, nonnegative for every $C$.
+
+First start full with the same state under every law. Including
+residency, the number of full configurations is at most
+\[
+                S=m\binom nm=dL.
+\]
+Write $P_t^H(s)$ for the probability of configuration $s$ under law
+$H$. The minimum sum of errors in identifying $H$ from the current
+configuration, with no normalization by $L$, is
+\[
+       e_t=\sum_s\left(\sum_H P_t^H(s)-\max_H P_t^H(s)\right).
+\]
+Let $\lambda=b/a$. For each pair of laws their one-step kernels
+dominate each other entrywise up to the factor $\lambda$, since the
+controller uses the same rule conditional on the request. In particular
+\begin{equation}\label{eq:decay}
+                            e_{t+1}\ge\lambda e_t .
+\end{equation}
+Indeed, fix a decoder at the next time, replace every kernel by
+$\lambda$ times one common kernel, and bound the error of the resulting
+randomized decoder at time $t$ by $e_t$ from below.
+
+For each law, after one or more steps there are at least $d$ states
+with mass at least $\delta=b/S^2$. Start the previous step from any
+state of mass at least $1/S$. A hit retains its set. Each of the $n-m$
+outside requests yields a different set, since only its new label can
+enter. Each group has probability at least $b/S$ and can split over
+at most $S$ configurations.
+
+If $e_t<\lambda\delta$, these groups of $d$ heavy states for the $L$
+laws must be disjoint. They exhaust all $S$ states. In each state a
+unique law has mass at least $\delta$, while all other masses together
+are below $\lambda\delta$. After any one transition from this particular
+state, its dominant law still dominates the others combined, by the
+kernel inequality. Thus no next-time decoder can reduce the sum of
+errors originating at this state below the sum of the other masses.
+Summing shows $e_{t+1}\ge e_t$ whenever $e_t<\lambda\delta$ and
+$t\ge1$. Together with \eqref{eq:decay} and $e_0=L-1$, this yields
+$e_t\ge\lambda^2\delta$ for all $t$. If fewer states were available,
+the small-error case would already be impossible.
+
+Let $B_t=\sum_H\Prob_H(H\not\subset C_t)$. Given a configuration,
+hypothetically request a fixed outside label, for example the smallest
+one, simulate the prescribed transition, and output the intersection
+of the old and new caches. This has size $h$ and equals $H$ whenever
+both sets contain $H$. The hypothetical request has true probability
+at least $b$, hence
+\[
+              B_t+b^{-1}B_{t+1}\ \ge\ e_t\ \ge\ \lambda^2\delta .
+\]
+This gives a positive uniform lower bound on average excess over pairs
+of successive steps.
+
+For an empty start, condition on a prescribed prefix of $m$ distinct
+requests, which has probability at least $b^m$ under every law. Given
+that prefix the initial full-state distribution is common to the laws.
+The proof applies without change, since $e_0=L-1$ also for a common
+random initialization. Even off the prefix the expected excess is
+nonnegative, as no set of at most $m$ pages covers mass above
+$ha+b$. Thus the uniform average excess over $N$ requests, divided by
+$N$, is at least
+\[
+    \frac{b^m(a-b)\lambda^2\delta}{L(1+b^{-1})}-O_{n,m,a,b}(1/N).
+\]
+All bounds allow a horizon-dependent rule and fresh randomization.
+\end{proof}
+
+\begin{corollary}[Without a clock]\label{noClock}
+No time-homogeneous finite-state controller is universally optimal.
+\end{corollary}
+\begin{proof}
+For the same family, the transition graph is identical under every
+law since every request has positive probability. Fix a reachable
+closed irreducible class. Every law reaches it with positive probability
+and every state in it has positive long-run average occupation
+conditional on entry. Universal optimality would require each cache
+there to contain every $h$-set, impossible for $m<n$.
+\end{proof}
+
+\sub{Implementation tradeoff}
+If $2m$ settings are available, store the spare rank and one flag and
+test only the $h$ core ranks per cycle, in sorted order. Replace $J$
+by $h$ in the proof. This version does not need the catalogue size.
+Neither schedule is proposed as a fast way to learn a large database.
+The lower bound concerns persistent information and imposes no limit
+on the work of one transition.
+
+\section{What a censored history determines}\label{conditional}
+For this section give the page labels a uniformly random permutation
+of a fixed probability vector. Draw this permutation once. Given the
+assignment the stream is i.i.d. Define $w$ by erasing in place all
+occurrences except the last $K$ of each label, retaining the length.
+We write $w$ chronologically, in the reverse of the convention of
+\cite{jacm}. A page with fewer than $K$ requests has infinite $K$th
+age. Break infinite ties by evicting the page with fewest occurrences,
+then the one with earliest first request.
+
+\begin{proposition}[Pointwise counterexample]\label{short}
+The pointwise minimization assertion following Theorem 3.4 of
+\cite[p.~104]{jacm} fails with $K=m=2$, even when both resident sets
+are functions of $w$. For every $m,K\ge2$ the ratio of the conditional
+miss probabilities of LRU-$K$ and a feasible observation-based policy
+is unbounded over laws and histories.
+\end{proposition}
+\begin{proof}
+Give $A,B,C$ a permutation of $(3,2,1)/6$. Here are an observation and
+all its completions:
+\[
+\begin{array}{c|cccccccc|c}
+ &1&2&3&4&5&6&7&8&\text{final LRU-2}\\\hline
+ w&C&\gap&B&B&\gap&A&C&A&\\
+ 1&C&A&B&B&A&A&C&A&AC\\
+ 2&C&B&B&B&A&A&C&A&AC
+\end{array}
+\]
+Only $A$ can fill position 5 because only it has two later appearances.
+The gap at 2 admits $A$ or $B$. At time 6 the cache is $AB$.
+The miss on $C$ evicts $B$ and the final hit on $A$ leaves $AC$.
+The likelihood for assignment $(a,b,c)$ is $(abc)^2a(a+b)$.
+Weighting the six assignments by this quantity gives
+\[
+ (\Prob(X_9=i\mid w))_{i=A,B,C}=(2/5,8/25,7/25).
+\]
+Fix in advance the policy that retains $B$ once seen and keeps the latest
+non-$B$ page beside it, using LRU before seeing $B$. It ends in $AB$,
+missing with probability $7/25$ against $8/25$. It uses no knowledge
+of the assignment. The next proposition verifies recoverability for
+the two-slot rule. This comparison is conditional on the displayed
+observation.
+
+The same comparison recurs after warm-up. At any time $t\ge8$, prepend
+$t-8$ gaps to the displayed observation. The suffix already contains
+two visible copies of every label, so the entire earlier history is
+free and contributes a likelihood factor of one. At the end of the
+$BB$ run, $B$ outranks every other page and survives the load of $A$.
+The two resident sets at the end are unchanged. The observation
+therefore has the same strictly positive probability at every $t\ge8$.
+Conditional on any assignment it occurs at positive limiting frequency,
+by the strong law applied to disjoint eight-request blocks for each
+possible offset.
+
+For the general assertion use $m+1$ labels $A,B,C,G_1,\ldots,G_{m-2}$
+and the observation
+\[
+ C^{K-1}\ \gap^{\,s}\ B^K G_1^K\cdots G_{m-2}^K\
+ \gap\, A^{K-1} C A .
+\]
+Each of the $s$ gaps admits every label except $C$. The single gap is
+$A$. Immediately before the final $CA$, every label except $C$ is resident, since
+the repeated labels have finite age and $C$ has infinite age.
+The next miss evicts $B$ and the final request hits. Retaining the
+fixed labels $B,G_1,\ldots,G_{m-2}$ once seen and using LRU in all
+remaining slots instead misses on $C$ in the next prediction. This
+rule is a function of the last occurrence times. Give one label mass
+$v$ and all others mass $u>v$, with $mu+v=1$. The likelihood is a
+common factor times $p_A(1-p_C)^s$. The posterior puts probability
+tending to one on $p_C=v$ as $s$ increases. The ratio tends to $u/v$,
+arbitrarily large as $v\downarrow0$. For $m>2$ the LRU-$K$ outcome
+is identified on this observation even though global reconstruction
+can fail. Once again every label has $K$ visible copies, so the same
+ratio is obtained after an arbitrary erased prefix. In particular this
+is a recurrent conditional failure, without implying the same ordering
+of the two unconditional costs.
+\end{proof}
+
+\sub{What survives}
+The observation likelihood is the product of the visible label
+probabilities times one factor per gap, the sum of the probabilities
+of labels having $K$ visible occurrences to its right. These choices
+are independent in the enumeration of completions. In order of
+increasing finite $K$th age, every gap set is a prefix. Swapping a
+larger probability from an older to a younger label cannot decrease
+the likelihood. Pairing assignments orders their posterior means
+accordingly. The same interchange of visible powers shows that
+infinite-age labels follow by decreasing visible count. This recovers
+the ranking in \cite[Theorems 3.4--3.5]{jacm}.
+
+Once $m-1$ labels have finite age, LRU-$K$ contains the $m-1$ youngest
+ones. Before this time finite-age pages are retained. More generally,
+order all seen pages by decreasing retained count, breaking ties by
+decreasing time of the oldest retained occurrence. The first $m-1$
+seen pages in this order (or all if fewer) are protected even during
+initialization. At each step
+only the requested page can move up, and every miss ejects a label
+outside the protected $m-1$. This proves the invariant by induction.
+Consequently the protected set alone has at least the posterior hit
+mass of every $(m-1)$-set determined by $w$. When the cache is full, the extra page even supplies a strict gain
+of at least $\min_i p_i$ for a fixed finite law. This proves the
+restricted comparison of
+\cite[Theorem 3.9]{jacm} even if the additional resident cannot be
+inferred from $w$. A controller that uses its current cache may
+condition on information beyond $w$.
+
+\begin{proposition}[Reconstruction]\label{reconstruct}
+For $n>m$, with the stated ties, the full LRU-$K$ cache is recoverable
+from $w$ for all histories exactly when $K=1$ or $m\le2$.
+\end{proposition}
+\begin{proof}
+The one-slot and ordinary LRU cases are immediate. With two slots let
+$x$ be the last request, and $u$ the last non-$x$ request, at time $j$.
+If none exists the result is immediate. If no non-$x$ label has finite
+age, all gaps are $x$ and the whole history is determined. Otherwise
+let $y$ be the youngest finite-age non-$x$ label, with $K$th last
+occurrence at $i$. If $y=u$, the answer is $xu$ since $u$ wins against
+every non-$x$ page when $x$ is loaded. If $y\ne u$, every gap in
+$(i,j]$ must be $x$. Thus we know whether $x$ occurred at least $K$
+times there. If so the best page at $j$ was $x$ and it shared the cache
+with $u$. Otherwise $y$ was best and shared it with $u$. The final
+run of $x$ leaves $xu$ or $xy$, respectively.
+
+For $m\ge3,K\ge2$, take $m-3$ additional labels and let $P$ be the
+concatenation of their $K$-fold runs. In the histories
+\[
+       A^{K-1} B^K P\, x\, C^K D^{K-1} A D,\qquad x=C\ \text{or}\ D,
+\]
+only $x$ is erased in the displayed suffix. Just after $C^K$,
+$B,C$ and the additional labels occupy the $m-1$ protected positions.
+They outrank $A$ and $D$ even with an arbitrary common prefix. The
+first request of the following $D$ run leaves them resident and the
+rest of that run consists of hits. Before the final $AD$, the cache
+therefore contains $B,C,D$ and the additional labels. With $x=C$, $D$ has infinite age and is
+evicted for $A$, which is then evicted for $D$. With $x=D$, $B$ is
+oldest and is evicted for $A$, and $D$ hits. All extra labels survive.
+For $m=3,K=2$ the words are $ABBCCCDAD$ and $ABBDCCDAD$.
+
+This gives a uniform decoding error bound as well. Denote the two
+words by $u,v$. After any common prefix their censored histories
+agree, since each displayed label occurs at least $K$ times in each
+word, and any other labels have the same earlier occurrences.
+Even a randomized decoder given the prefix and the censored history
+has error probability at least
+$\min\{\Prob(u),\Prob(v)\}>0$ under each fixed positive law at every
+time $t\ge |u|$. Indeed its conditional error contributions on those
+two continuations already sum to at least that minimum.
+\end{proof}
+
+\section{The price of a short history}\label{loss}
+Sort the probabilities in decreasing order. Embed the request stream
+as the labels of a rate-one Poisson process. The processes of the
+individual labels are independent Poisson processes. Looking backwards
+at a fixed time in a two-sided version, the ages of the $K$th last
+requests have the distributions $G_i/p_i$ with independent
+$G_i\sim\mathrm{Gamma}(K,1)$. Their ranks therefore represent the
+stationary discrete history exactly. The next label is independent.
+A finite start changes these ranks only until every label has been
+requested $K$ times. For existence of the average LRU-$K$ rate one
+can store the order of the retained occurrences and the resident set,
+a finite state space.
+
+\sub{An upper bound for all parameters}
+Put $s=m-1$, $\delta=\sum_{i>s}p_i$ and $M_s=\max_{i\le s}G_i$.
+The protected set consists of the $s$ smallest ages.
+Start with the $s$ most probable pages and insert the rest in decreasing
+probability order, retaining the $s$ youngest. Before inserting a page
+of probability $q$, condition on all previous ages. Let $i$ be the
+page at the current boundary and $t=G_i/p_i$ its age. We have
+\[
+         p_i\ge q,\qquad p_it\le M_s .
+\]
+For $i\le s$ the second claim is immediate. Otherwise use
+$t\le\max_{j\le s}G_j/p_j\le M_s/p_s$ and $p_i\le p_s$.
+The increase in excluded probability mass is $(p_i-q)F_K(qt)$
+in conditional expectation. The initial excluded mass is $\delta$,
+and a smaller online cache must miss at least $\delta$ even with
+known probabilities. Consequently
+\begin{equation}\label{up}
+ R_{m,K}\le 1+\E\sup_{y>0}(M_s/y-1)_+ F_K(y)
+             \le 1+\alpha_K\E M_s.
+\end{equation}
+Here we applied the increment computation to the full-catalogue mass
+outside the provisional set, including pages yet to be introduced.
+
+For $s>1$ let $z>1$ solve
+$K(z-1-\log z)=\log s$. The gamma exponential moment gives
+\[
+ \E M_s\le\frac{\log s-K\log(1-\lambda)}{\lambda}
+          =Kz,\qquad\lambda=1-1/z .
+\]
+For fixed $K$, $Kz\sim\log m$, giving the required upper bound.
+For growing $K$, take an independent $G\sim\mathrm{Gamma}(K,1)$.
+For fixed $M_s$ every term of the supremum in \eqref{up} is at most
+$\E[(M_s/G-1)_+\mid M_s]$. For $K>2$,
+\begin{align*}
+ R_{m,K}
+ &\le \E(M_s/G)+\E(1-M_s/G)_+\\
+ &\le \frac{Kz}{K-1}
+      +\left(\frac{2K}{(K-1)(K-2)}\right)^{1/2}.
+\end{align*}
+Indeed $M_s\ge G_1$, so the second term is bounded by
+$\E[|G-G_1|/G]$ and Cauchy--Schwarz. This is at most
+$(1+o(1))z_{m,K}$ in total, since $s<m$.
+
+\sub{A family attaining the bounds}
+Throughout let $h=m-1$ pages have probability $p$ each and
+$r=\lceil(\log h)^2\rceil$ others probability $q<p$ each, with
+$hp+rq=1$. At any backward time depth $v/p$, let $X$ count the hot
+pages with fewer than $K$ requests and $Y$ the cold pages with at
+least $K$. They are independent, with
+\[
+    \E X=h(1-F_K(v)),\qquad \E Y=r F_K(vq/p).
+\]
+When $X\ge r$, all $Y$ are protected and all but at most one of them
+displace hot pages. Counting the $r-1$ absent pages gives
+\begin{equation}\label{low}
+ \miss(\LR\text{-}K,m)
+ \ge(r-1)q+(p-q)\big(\Prob(X\ge r)\E Y-1\big).
+\end{equation}
+A smaller cache with $h$ slots can protect $h-1$ hot pages, so its
+known-law rate is at most $p+rq$. In each nontrivial regime below
+$p=o(rq)$, making this upper bound asymptotic to $rq$.
+
+For fixed $K$ take $q/p=y/\log h$ with $y>0$ fixed and
+$v=\log h-4\log\log h$. Already the mean number of entirely unseen hot
+pages is $(\log h)^4$. The variance is at most the mean, so
+$\Prob(X\ge r)\to1$. Now $F_K(vq/p)\to F_K(y)$. Dividing
+\eqref{low} by $p+rq$ gives a limiting inferior after normalization by
+$\log m$ of at least $F_K(y)/y$. Take the supremum over $y$.
+For instance $\alpha_1=1$, while $\alpha_2$ is about $0.2984$,
+attained at the positive solution of $e^y=1+y+y^2$.
+
+Suppose $K\to\infty$. Use $z=z_{m,K}$ in the rest of the lower bound.
+On any subsequence with $z\to1$, the upper bound is sharp because
+uniform laws with growing catalogue size at fixed $m,K$ give ratios
+tending to one. Otherwise it suffices to treat subsequences with
+$z\ge1+\xi$ for some $\xi>0$, hence $K=O_\xi(\log m)$ and
+$z=O_\xi(\log m)$. Choose $0<\eps<1$ small enough that
+$(1-\eps)(1+\xi)>1+\eps$, and put
+\[
+     v=(1-\eps)Kz,\qquad q/p=\frac{1+\eps}{(1-\eps)z}.
+\]
+For $I(u)=u-1-\log u$, the difference
+$I(z)-I((1-\eps)z)=\eps z+\log(1-\eps)$ is bounded below by
+$c_{\xi,\eps} I(z)$ for $z\ge1+\xi$. This follows by continuity,
+strict increase of $I$ above one and the positive ratio limit at
+infinity. The single Poisson term with $K-1$ arrivals gives
+\[
+ 1-F_K(v)\ge e^{-v}\frac{v^{K-1}}{(K-1)!}
+ \ge \frac{c}{z\sqrt K}\exp\{-K I((1-\eps)z)\}
+\]
+by Stirling's bounds. Thus $\E X$ grows faster than any power of
+$\log m$ and $\Prob(X\ge r)\to1$. Meanwhile
+$F_K((1+\eps)K)\to1$ by concentration. It follows from \eqref{low}
+that the ratio divided by $z$ has limiting inferior at least
+$(1-\eps)/(1+\eps)$. Send $\eps$ to zero. This proves the claimed
+equivalences against the optimal online policy and, by Theorem~\ref{threshold},
+against the universal learner with one fewer slot.
+
+\sub{Resolving the excess when the ratio approaches one}
+Suppose $K/\log m\to\infty$ and $\log K=o(\log m)$. Set
+$d=\sqrt{2\log m/K}$. Since $I(1+x)\sim x^2/2$, the upper estimate
+$Kz/(K-1)+O(K^{-1/2})$ gives $R_{m,K}\le1+(1+o(1))d$.
+For the lower bound change $r$ to $\lceil\sqrt K\log^2 h\rceil$.
+Then $r=m^{o(1)}$ and $1/r=o(d)$. For fixed $0<\eps<1/2$ take
+\[
+ v=K(1+(1-\eps)d),\qquad
+ q/p=(1+\eps d)/(1+(1-\eps)d).
+\]
+The same single Poisson term gives
+$\E X\ge m^{1-(1-\eps)^2+o(1)}$, and
+$F_K(K(1+\eps d))\to1$ since $\sqrt K d\to\infty$. Hence
+$\Prob(X\ge r)\to1$ and $\E Y\sim r$. Dividing \eqref{low} by
+$p+rq$ loses only $O(1/r)$ from its first term relative to one.
+The second term contributes $(1-2\eps+o(1))d$. Letting $\eps$ decrease
+to zero proves the excess formula.
+
+\begin{corollary}
+For integer sequences $K=K(m)$, $R_{m,K}$ remains bounded exactly
+when $K=\Omega(\log m)$. It tends to one exactly when
+$K/\log m\to\infty$. If $K\to\infty$ and $K=o(\log m)$, then
+$R_{m,K}\sim(\log m)/K$.
+\end{corollary}
+\begin{proof}
+Use the defining equation for $z$ and pass to subsequences on which
+$K$ is fixed or tends to infinity. For the last claim use $I(z)\sim z$
+as $z\to\infty$.
+\end{proof}
+
+\section{Removing the spare designation}\label{unordered}
+It remains to prove the final assertion of Theorem~\ref{sharp}.
+The algorithms in this section have access to $w$ with $K=1$ and to the
+unordered cache. They have no frame roles or other persistent data.
+The supremum is taken over policies as well as probability vectors,
+with the hidden assignment uniform. The upper bound \eqref{up} applies.
+
+\sub{The workload}
+Take $h$ hot pages of probability $p$ each and $r$ cold pages of probability
+$q<p$ each, with $hp+rq=1$. Write $n=h+r$. As above $m=h+1$.
+The competitor holds $h$ pages. Label the pages by residues modulo $n$.
+Its state consists of the unordered cache and each page's last request time.
+It knows $n$ and capacity, hence $r$, and has a fixed integer parameter $D$.
+
+Call a page stale if it did not occur in the previous $D$ requests. On a
+full-cache miss, write $M$ for the $r$ labels outside the cache and set
+\[
+                    z(M)=-\sum_{i\in M}i\pmod n .
+\]
+If at least $r$ pages are stale and some resident is stale, evict the
+oldest resident. Otherwise evict $z(M)$ if resident, using LRU as fallback.
+Always bring in the requested page. On hits update the time only.
+
+\sub{The cache itself stores a choice}
+Let $C$ be the set of cold labels. Except with probability at most
+$r/(n-r+1)$, $z(C)\notin C$. Indeed, for any particular member of the
+random ordered sample of $r\ge2$ cold labels, expose all but a different
+member. At most one remaining value makes the sum's negative equal to
+the particular member. Take a union bound. On the good assignments put
+$U=C\cup\{z(C)\}$. If $M\subset U$, the sole resident of $U$ is $z(M)$.
+Evicting it preserves $M\subset U$. The stale override also preserves it
+unless at least $r$ pages are stale including a hot one.
+
+Fix $h,r,p,q$. In a block of $D+h$ requests, the event of no cold
+requests and a prescribed permutation of the hot pages in the last $h$
+positions has probability $a_D=(1-rq)^D p^h$. We strengthen it to force $M=C$ at the end.
+In the last $h$ positions every cold page is stale. We also need the oldest resident to be cold whenever a hot page is missing. Require that each hot page occur in positions $h+1,\ldots,D$. The conditional probability of this
+extra requirement tends to one, so the resulting reset probability is
+at least $a_D/2$ for large $D$. Throughout the final sweep all hot ages
+are below $D$, and each missing hot page displaces a cold one.
+
+For example, if $n=11$ and $C=\{1,3,5\}$, then $z(C)=2$. The
+three missing labels always identify the fourth member of
+$\{1,2,3,5\}$ while this invariant holds. This is how ordinary membership
+can preserve a choice through many updates of the timestamps.
+
+The exceptional override probability at any fixed stationary time is at
+most $b_D=\binom nr(1-(r-1)q-p)^D$ by a union bound. Among the preceding
+$J$ disjoint blocks, failure to reach or retain $M\subset U$ has probability
+at most $(1-a_D/2)^J+J(D+h)b_D$. Taking $J=\lceil D/a_D\rceil$ makes
+both terms tend to zero since $b_D/a_D$ decays exponentially. This uses $p>q$ and works from any full initial cache
+after a sufficiently long history. Since $M\subset U$ costs at most $rq+p$
+and every full state costs at most $rp$, the limiting upper bound as
+$D\to\infty$ on the permutation-averaged miss rate is
+\begin{equation}\label{mod}
+                       rq+p+\frac{r^2p}{n-r+1}.
+\end{equation}
+In the lower-bound families of Section~\ref{loss}, the last term is
+$o(rq)$ since $r=m^{o(1)}$ and $p/q=O(\log h)$. In the excess
+calculation the relative error is $O(rp/(hq))=o(d)$. For each $h$
+take a sufficiently large finite $D$ before passing to larger $h$.
+For the case $z\to1$ use uniform requests. This completes the proof of
+Theorem~\ref{sharp}. The long wait for a reset makes this rule primarily
+an information argument.
+
+\section{A finite separation and a reproducible experiment}\label{finite}
+\sub{A simpler policy with a designated spare frame}
+Now take $m=h+2$. The smaller cache has $h$ ordinary frames (the core)
+and one spare. It needs only the most recent timestamp of each core page.
+On a core hit update its time. For a request outside the core, apply
+these rules after filling the core and then the spare on misses.
+\begin{itemize}
+\item If the oldest core page is stale, give its place to the request.
+On a spare hit exchange frame roles. On a miss overwrite the old core
+page, leaving the spare unchanged.
+\item Otherwise serve the request in the spare, overwriting it on a miss.
+\end{itemize}
+This algorithm treats all labels alike. The spare is a distinguished
+physical location, an additional distinction from unordered sets. No
+move requires an extra disk read.
+
+\begin{lemma}[Cold-start accounting]\label{drift}
+Let $B$ count cold core entries. Define $w=(1-q)^D$,
+$A=1-(r-1)w-h(1-p)^D$ and assume $A>0$. Put
+\[
+ W=\frac{(1-w)/q+w/(p+rq)}
+         {wA\,(p+(r-1)q)/(p+rq)},\qquad
+ V(b)=\sum_{i=1}^{b}\left(1+\frac{(r-i)q}{ip}\right).
+\]
+Set $\varepsilon=W V(1)hp(1-p)^D$. At every horizon $N$ the
+expected number of misses from empty is bounded by
+\[
+ h+1+(p-q)WV(r)+N\big[(r-1)q+(p-q)\varepsilon\big].
+\]
+\end{lemma}
+\begin{proof}
+We first bound the expected remaining time of any individual cold
+page $c$ in the full core, conditionally on the entire past.
+Count requests up to and including its first removal. Begin a round by
+waiting for $c$ or for $D$ requests, whichever comes first. The mean
+wait is $(1-w)/q$. With probability $w$ there is no $c$. Conditional
+on that event, all other pages have appeared with probability at
+least $A$ by a union bound. Indeed each other label has conditional
+mass $p_i/(1-q)\ge p_i$.
+
+If the page has left, its residence is over. If all other pages have
+appeared and $c$ has not, it is uniquely oldest and stale. Extend this
+round until $c$ or a request outside the core. The core stays fixed
+until then. Its complement has mass at least $p+(r-1)q$ since one
+hot page is missing. This extension has mean at most $1/(p+rq)$
+and removes $c$ with probability at least $(p+(r-1)q)/(p+rq)$.
+If the round fails, start again. Thus on each round the conditional
+success probability is at least the denominator of $W$, and its expected
+length at most the numerator. Summing over rounds, whose probabilities
+of being reached decay geometrically, bounds expected residence by $W$.
+This argument begins once both core and spare are full.
+
+Now consider replacements with $B=b>0$. Given a replacement, the
+entering page is hot with probability
+\[
+             \frac{bp}{bp+(r-b)q}=\frac{1}{V(b)-V(b-1)} .
+\]
+The stale victim is determined before the entering label is observed.
+Consequently a cold removal has expected potential decrease exactly
+one. A hot removal can raise the potential by at most $V(1)$,
+including when $b=0$. Charge each hot removal to the last request
+for that page followed by $D$ requests avoiding it. A gap pays at
+most once, so the expected number of hot removals by time $N$ is
+at most $Nhp(1-p)^D$.
+
+Count each initial cold core page at first filling the cache, and each
+subsequent entry of a cold page into the core, as a new residence.
+Their number up to time $N$ equals the number of cold removals plus
+the terminal cold count, with both taken as zero until first filling.
+Since $V(b)\ge b$, telescoping gives an expected residence count of
+at most $V(r)+V(1)Nhp(1-p)^D$. Applying the conditional duration
+bound at each entry gives
+\[
+   \E\sum_{t=0}^{N-1} B_t\ind_{\{\text{full at }t\}}
+        \le WV(r)+N\varepsilon .
+\]
+Each residence contributes at most its untruncated duration. The first
+fill costs at most $h+1$ misses. Thereafter the core misses mass
+$rq+(p-q)B_t$, and the spare covers at least $q$. This proves the claim.
+The limiting expected average exists by retaining recency order and
+ages capped at $D$, a finite Markov chain.
+\end{proof}
+
+\sub{A fully specified comparison}
+Use $h=4096$, $r=32$, $p=5/20512$, $q=1/20512$ and $D=102560$.
+Let $L_N$ and $S_N$ be the expected numbers of misses from empty
+for LRU-2 with 4098 slots and the timeout policy with 4097 slots.
+\begin{theorem}[Two popularity levels]\label{finitebound}
+For every assignment of labels and every horizon $N$,
+\[
+ L_N>0.0039836N-256,\qquad S_N<0.0015114N+43620.
+\]
+Consequently $L_N/S_N>2.04$ for $N\ge 10^8$ and the limiting ratio
+exceeds $2.635$. The smaller cache is within $0.0051\%$ of the
+known-law optimum in the limit.
+\end{theorem}
+\begin{proof}
+Substitution in Lemma~\ref{drift} gives $W<3930000$,
+$V(r)<51.575$ and $\varepsilon<0.000392$. These imply the bound
+for $S_N$, using the unrounded product in the supplement. The
+limiting excess relative to the known-law rate $31q$ is at most
+$4\varepsilon/31<0.000051$.
+
+For LRU-2 we give a lower bound using the exact rank law.
+Tag a cold page and write $t$ for its second age multiplied by $p$.
+Let $U(x)=(1+x)e^{-x}$. The tagged survival probability is $U(t/5)$.
+Given $t$, the number of other pages older than the tagged one is
+the sum of two independent variables
+\[
+     X_t\sim{\rm Bin}(4096,U(t)),\qquad
+     Y_t\sim{\rm Bin}(31,U(t/5)).
+\]
+The page is in the youngest $4097$ precisely when this sum is at
+least $31$. Set $Q(t)=\Prob(X_t+Y_t\ge31)$. Both parameters decrease
+with $t$, hence so does $Q$. If $P$ counts protected cold pages and
+$t_j=j/200$, then
+\[
+  \E P\ \ge\ 32\sum_{j=1}^{2400}
+  \left[U(t_{j-1}/5)-U(t_j/5)\right]Q(t_j)>14.928 .
+\]
+The inequality discards the positive contribution beyond $12$.
+The supplement verifies the final comparison using rational arithmetic.
+It encloses the exponentials by the alternating series through degrees
+60 and 61. For $Q$ it rounds both success parameters down, then the
+lower-tail terms of the binomial convolution up. For each interval
+mass it uses a lower left survival bound and an upper right bound.
+The arithmetic for the spare uses rational powers directly.
+
+In a stationary history at least $P-2$ hot pages are absent from the
+full $4098$-slot cache. The resulting lower bound on the rate is
+\[
+                30q+(p-q)(\E P-2)>0.0039836.
+\]
+For an empty start, couple to a two-sided history by supplying an
+independent past. Each protected cold page in the two-sided version
+that has already been requested twice since the start is also protected
+in the finite history. Its second age is unchanged and other pages
+can only become older. Let $Z_t$ count cold pages requested fewer
+than twice by time $t$. At time $t$ the actual cache thus lacks at
+least $P_t-Z_t-2$ hot pages and at least 30 pages in total, even
+before it fills. The total deduction from the stationary lower bound
+is at most
+\[
+    (p-q)\sum_{t\ge0}\E Z_t=(p-q)r\,\frac{2}{q}=256,
+\]
+using the mean wait for two requests of a given cold page.
+This proves the lower bound from empty. Comparing the two affine
+functions at $N=10^8$ and their slopes proves both ratios.
+\end{proof}
+These bounds concern the timeout rule. The minimum-state learner
+uses a different policy and has no such finite-time guarantee here.
+
+\sub{Finite runs}
+Each row counts simulated misses from the same random draws for all
+three policies. The first group measures 20 million requests after
+five million warm-up requests. The second counts all 100 million
+requests from empty. The same seeds are reused across groups.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+ Window & Seed & LRU (4098) & LRU-2 (4098) & Timeout (4097)\\
+\midrule
+After warm-up &7241&103506&80674&42015\\
+ &7242&103840&80053&37196\\
+ &7243&103594&81034&40994\\
+\midrule
+From empty &7241&521785&406050&176384\\
+ &7242&523151&406064&173470\\
+ &7243&523511&407516&180310\\
+\bottomrule
+\end{tabular}
+\end{center}
+Pooling counts within each group gives LRU-2 to timeout ratios
+$241761/120205\simeq2.01$ and $1219630/530164\simeq2.30$.
+The timeout policy learns slowly. Even in the longer runs its
+observed average miss rate is above the limiting upper bound.
+Theorem~\ref{finitebound} compares expected counts and does not
+assert an inequality on every sample path. The simulator retains
+nonresident timestamps for both recency baselines.
+
+\section{Ordinary LRU against full foresight}\label{entropyproof}
+We prove Theorem~\ref{entropy}. Assume $1\le k<n$, since otherwise
+compulsory misses give equality. Count one unit per fault. The argument
+uses only the necessity of loading distinct missing pages in each
+block, so it also applies if the offline cache may prefetch at unit
+load cost. In a convention charging each insertion and each eviction,
+the same order bound follows since LRU pays at most two per miss.
+
+Call the first $k$ labels the head and the rest the tail. Put $b=1+\log B$. The normalized mass of any
+element of a maximizing set is at most $2/B$, so $b=O(1+\HH)$.
+We will actually prove the bound with $b$.
+
+\sub{A lower bound that depends on the distribution}
+Let $\theta$ solve $f(\theta)=k$, where
+$f(t)=\sum_i(1-e^{-p_it})$. It exists uniquely, and $\theta\ge k$.
+Write $x_i=p_i\theta$ and
+\[
+    F=\sum_{i\le k} e^{-x_i}=\sum_{i>k}(1-e^{-x_i}).
+\]
+In a block of $d=\lceil 2\theta\rceil$ discrete requests, the expected
+number of distinct pages is at least $f(2\theta)$. At most $k$ can be
+present at the start, even for a clairvoyant policy. Thus each block costs
+at least, in expectation,
+\[
+ f(2\theta)-k=\sum_i (1-e^{-x_i})e^{-x_i}
+ \ge (1-e^{-x_k})F+e^{-x_k}F=F .
+\]
+The two terms use the head and tail respectively. In particular for
+$N\ge d$, $\E\opt_k(N)\ge NF/(6\theta)$. It suffices to bound the stationary
+LRU miss rate by $O(b F/\theta)$ and handle initialization.
+
+\sub{Why the usual tail bound loses information}
+In Appendix F of \cite{kl} a rare page can cost LRU a logarithmic
+multiple of its probability. In a nearly uniform law the offline policy
+itself can save a logarithmic factor. Bounding these effects separately
+can multiply the losses. The quantity $F/\theta$ prices a tail page of
+mass $q$ on the scale $\min(q,1/\theta)$ and accounts for both regimes.
+We use $\theta$ only in inequalities, without making any deterministic
+eviction-time approximation.
+
+\subsection{Controlling the page at the eviction boundary}
+Give each page an independent age $A_i\sim{\rm Exp}(p_i)$.
+Start with the $k$ head pages, then add tail pages in decreasing order
+of probability. At each step the $k$ smallest ages are kept.
+This constructs the stationary LRU set exactly, by the Poisson
+representation in Section~\ref{loss}. Just before a step, let $I$ be the label
+with the $k$th smallest age among all pages introduced, $S=A_I$, and
+$Z=p_I S\ind_{\{I\le k\}}$. The following estimate is uniform in the step.
+\begin{lemma}\label{halving}
+$\E Z^2=O(b^2)$.
+\end{lemma}
+\begin{proof}
+For each head label $i$, express the probability that $i$ has rank $k$
+and $p_i A_i\ge u$ as an integral over the ages. Substitute $A_i=2v$.
+Relative to the original exponential density at $v$, the new density
+is $2e^{-p_i v}\le2e^{-u/2}$ on $p_i v\ge u/2$. Hence
+$\Prob(Z\ge u)$ is at most $2e^{-u/2}$ times the expected number of
+head labels $i$ with $p_i A_i\ge u/2$ for which doubling just their own
+age puts them at rank $k$.
+
+Any such label already has rank $k$, or lies before it with
+$S/2\le A_i<S$ and $p_i S\ge u/2$. Condition on $S=t$, on the boundary
+label, and on the unordered set of earlier labels. The earlier ages are
+independent exponentials truncated at $t$, by factorization of their
+joint density. The conditional chance that an earlier age exceeds $t/2$
+equals
+\[
+   \frac{e^{-p_i t/2}-e^{-p_i t}}{1-e^{-p_i t}}
+       =\frac{1}{1+e^{p_i t/2}}\le e^{-p_i t/2}.
+\]
+For $u\ge2$ group $p_i t\ge u/2$ into the intervals
+$[2^j u/2,2^{j+1}u/2)$ for $j\ge0$. There are at most $B$ head
+labels per interval. Including the boundary itself gives
+\[
+ \Prob(Z\ge u)\le 2e^{-u/2}
+       \left(1+B\sum_{j\ge0}e^{-2^j u/4}\right)
+       \le C_0(1+B)e^{-u/2}.
+\]
+Integrating $2u$ times the smaller of one and this bound, splitting at
+$2\log(C_0(1+B))+2$, proves the estimate.
+\end{proof}
+
+\sub{The cost of one insertion}
+The next page has probability $q$ and independent age of rate $q$.
+Conditional on all previous ages the expected head mass lost is
+\[
+  W=p_I\ind_{\{I\le k\}}(1-e^{-qS})\le Z\min(q,1/S).
+\]
+For $x=q\theta\le4$, Lemma~\ref{halving} gives $\E W=O(bq)$, which is
+$O(b(1-e^{-x})/\theta)$. The case $x>4$ requires a bound on unusually
+small $S$.
+
+\subsection{Finishing the comparison}
+\begin{proof}[Proof of Theorem~\ref{entropy}]
+Suppose $x>4$. If $S<\theta/2$, then the number $V$ of head ages
+exceeding $\theta/2$ is at most the number of tail pages introduced.
+Each such tail page has mass at least $q$, so their number is at most
+$F/(1-e^{-x})<2F$. But $V$ is a sum of independent Bernoulli variables of
+mean in aggregate
+\[
+ \mu=\sum_{i\le k}e^{-x_i/2}\ge e^{x/2}F.
+\]
+Since $\mu>4F$ and $F\ge1-e^{-x}$, Chebyshev's inequality yields
+$\Prob(S<\theta/2)\le4/\mu=O(e^{-x/2})$.
+Cauchy--Schwarz and Lemma~\ref{halving} now give
+\[
+  \E W\le\frac{2\E Z}{\theta}
+       +q(\E Z^2)^{1/2}\Prob(S<\theta/2)^{1/2}
+       =O(b/\theta)
+\]
+because $xe^{-x/4}$ is bounded. Summing over both cases costs $O(bF/\theta)$.
+
+We must also pay for missed tail pages. For each tail $x_i\ge1$,
+grouping head probabilities into intervals starting at $p_i$ and doubling gives
+\[
+  1-e^{-1}\le F\le B\sum_{j\ge0}e^{-2^j x_i}\le 2B e^{-x_i}.
+\]
+Thus $x_i=O(b)$, and in both ranges $x_i\le C_1 b(1-e^{-x_i})$.
+All tail mass together is therefore $O(bF/\theta)$. This proves the
+stationary estimate.
+
+For initialization, couple cold-start and stationary LRU on the same
+requests. Until $k$ distinct pages have appeared, cold-start LRU
+hits every repeated request. Thereafter the two caches agree.
+The excess cost is therefore at most the distinct count $J$,
+and $\opt_k(N)\ge J$ on every sequence. For $N\ge d$ the block bound
+above absorbs the stationary contribution $O(bNF/\theta)$.
+For $N<d$, use $\E J\ge f(N)$. If $N\le\theta$, concavity gives
+$f(N)\ge Nk/\theta\ge NF/\theta$. Otherwise $f(N)\ge k$ and
+$NF/\theta\le 3k$. This proves the result for every horizon.
+\end{proof}
+\sub{Sharpness}
+For uniform requests on $k+1$ pages, $\HH=\log_2 k$. LRU misses at
+rate $1/(k+1)$. Evicting the page whose next use is last among the $k$
+old residents gives mean time $(k+1)\sum_{j=1}^k1/j$ to the next miss,
+by the coupon collector calculation and independence after each such
+stopping time. The resulting harmonic gap is classical \cite{fiat}.
+Thus the dependence on $1+\HH$ is tight in order in the worst case.
+If the entire universe fits, both policies pay only compulsory misses.
+
+\section{Scope and remaining questions}
+Three kinds of information appear in the results. A clock can schedule
+a statistical test without storing its length. The identity of a resident
+page can carry evidence that no longer appears among its latest requests.
+Foresight can save misses even if all pages are equally likely. Comparing
+their values requires specifying which information the competitor sees.
+
+\sub{Time to learn}
+The state threshold leaves a finite-horizon problem. For fixed $m,n$,
+how small can the worst expected excess cost over the known-law policy
+be after $N$ requests using exactly $m+1$ states? Our exponent can
+be arbitrarily small when two probabilities approach each other.
+The time needed by the timeout rule is also important in practice.
+The finite runs in Section~\ref{finite} illustrate why its limiting rate
+alone is inadequate for choosing a timeout on a changing workload.
+
+\sub{Which optimality questions remain}
+Proposition~\ref{short} concerns the cost after observing a specified
+history. An average over histories can reverse a conditional comparison.
+It remains to determine the best same-capacity average performance
+when the entire resident set must be recoverable from the censored
+history. Theorems~\ref{threshold} and~\ref{sharp} allow controllers
+that consult their resident set. For ordinary LRU the order of the
+dependence in Theorem~\ref{entropy} is tight, but the best universal
+constant and the extremal distributions remain to be found.
+
+\sub{Reproducibility}
+The accompanying repository contains a reference implementation of
+the finite and countable catalogue learners, exhaustive checks on small histories,
+the rational certificate for Section~\ref{finite}, and the C++ simulator
+with per-seed counts. The checks exercise finite cases. The general
+results rely on the proofs above.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{adu} A. V. Aho, P. J. Denning and J. D. Ullman,
+\href{https://doi.org/10.1145/321623.321632}{Principles of optimal page replacement},
+J. ACM \textbf{18} (1971), 80--93.
+\bibitem{belady} L. A. B\'el\'ady,
+\emph{A study of replacement algorithms for a virtual-storage computer},
+IBM Systems J. \textbf{5} (1966), 78--101.
+\bibitem{bura} A. Bura, D. Rengarajan, D. Kalathil, S. Shakkottai and
+J.-F. Chamberland-Tremblay,
+\href{https://arxiv.org/abs/2004.00472}{Learning to cache and caching to learn: Regret analysis of caching algorithms},
+arXiv:2004.00472 (2020).
+\bibitem{cover68} T. M. Cover,
+\href{https://doi.org/10.1016/S0019-9958(68)90382-3}{A note on the two-armed bandit problem with finite memory},
+Information and Control \textbf{12} (1968), 371--377.
+\bibitem{cover69} T. M. Cover,
+\emph{Hypothesis testing with finite statistics},
+Ann. Math. Statist. \textbf{40} (1969), 828--835.
+\bibitem{ch} T. M. Cover and M. E. Hellman,
+\href{https://doi.org/10.1109/TIT.1970.1054427}{The two-armed-bandit problem with time-invariant finite memory},
+IEEE Trans. Inform. Theory \textbf{16} (1970), 185--195.
+\bibitem{fagin} R. Fagin,
+\emph{Asymptotic miss ratios over independent references},
+J. Comput. System Sci. \textbf{14} (1977), 222--250.
+\bibitem{fiat} A. Fiat, R. M. Karp, M. Luby, L. A. McGeoch, D. D. Sleator and N. E. Young,
+\href{https://doi.org/10.1016/0196-6774(91)90041-V}{Competitive paging algorithms},
+J. Algorithms \textbf{12} (1991), 685--699.
+\bibitem{fill} J. A. Fill and L. Holst,
+\emph{On the distribution of search cost for the move-to-front rule},
+Random Structures Algorithms \textbf{8} (1996), 179--186.
+\bibitem{frr} C. Fricker, P. Robert and J. Roberts,
+\href{https://arxiv.org/abs/1202.3974}{A versatile and accurate approximation for LRU cache performance},
+arXiv:1202.3974 (2012).
+\bibitem{glm} M. Garetto, E. Leonardi and V. Martina,
+\href{https://doi.org/10.1145/2896380}{A unified approach to the performance analysis of caching systems},
+ACM Trans. Model. Perform. Eval. Comput. Syst. \textbf{1} (2016), no.~3, Article 12.
+\bibitem{gast} N. Gast and B. Van Houdt,
+\href{https://doi.org/10.1007/s11134-016-9487-9}{Transient and steady-state regime of a family of list-based cache replacement algorithms},
+Queueing Systems \textbf{83} (2016), 293--328.
+\bibitem{jnt} B. Jiang, P. Nain and D. Towsley,
+\href{https://arxiv.org/abs/1707.06204}{On the convergence of the TTL approximation for an LRU cache under independent stationary request processes},
+arXiv:1707.06204 (2017).
+\bibitem{twoq} T. Johnson and D. Shasha,
+\href{https://www.vldb.org/conf/1994/P439.PDF}{2Q: A low overhead high performance buffer management replacement algorithm},
+Proc. VLDB (1994), 439--450.
+\bibitem{kl} R. Kumar, R. Levin, J. Naor and D. Panigrahi,
+\href{https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2}{Stochastic caching via subset entropy},
+APPROX/RANDOM 2026, LIPIcs \textbf{392} (2026), Article 2. See also
+\href{https://arxiv.org/abs/2607.03947}{arXiv:2607.03947}.
+\bibitem{sig} E. J. O'Neil, P. E. O'Neil and G. Weikum,
+\href{https://www.cs.iit.edu/~yee/classes/cs525aut04/oneil93lruk.pdf}{The LRU-K page replacement algorithm for database disk buffering},
+SIGMOD (1993), 297--306.
+\bibitem{jacm} E. J. O'Neil, P. E. O'Neil and G. Weikum,
+\href{https://doi.org/10.1145/300515.300518}{An optimality proof of the LRU-K page replacement algorithm},
+J. ACM \textbf{46} (1999), 92--112, especially pp.~103--104 and 111.
+\bibitem{quasar} Quasar, \href{https://quasar.ai/2026/06/15/why-quasar-moved-from-lru-to-lru-2/}{Why Quasar moved from LRU to LRU-2}, June 2026.
+\bibitem{st} D. D. Sleator and R. E. Tarjan,
+\href{https://doi.org/10.1145/2786.2793}{Amortized efficiency of list update and paging rules},
+Comm. ACM \textbf{28} (1985), 202--208.
+\bibitem{comfort} G. Weikum, C. Hasse, A. M\"onkeberg and P. Zabback,
+\href{https://people.mpi-inf.mpg.de/~weikum/COMFORT/comfort-infosys-1994-1-s2.0-0306437994900043-main.pdf}{The COMFORT automatic tuning project}, Information Systems \textbf{19} (1994), 381--432.
+\bibitem{zhang} X. Zhang, S. Alouf and G. Neglia,
+\emph{Memory-efficient online caching policies with regret guarantees},
+IFIP Networking Conference (2025).
+\end{thebibliography}
+\end{document}
