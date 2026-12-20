@@ -14,8 +14,13 @@ $$
 Write $L$ and $O$ for the expected miss counts of LRU and the optimal offline policy on the same number of independent requests. Both start empty with $k$ slots. The new **unconditional** bounds are
 
 $$
-L\le \min\{k,\ 6(1+h),\ 16+\tfrac72 h\ln 2\}\,O,\qquad
-h\le\tfrac12\ \Longrightarrow\ L\le(1+h)O.
+L\le \min\{k,\ 6(1+h),\ 16+\tfrac72 h\ln 2\}\,O.
+$$
+
+The coefficient of $1+h$ can be reduced to one in two overlapping cases.
+
+$$
+(k\le 2\ \text{or}\ h\le\tfrac23)\ \Longrightarrow\ L\le(1+h)O.
 $$
 
 The universal coefficient drops from 8 to 6. The last term improves on $6(1+h)$ above $10/(6-\tfrac72\ln 2)$ bits. At ten bits the earlier bound was $13+60\ln 2\approx54.59$ and the new one is $16+35\ln 2\approx40.26$. These are guarantees on expected counts. They require no division by a possibly zero miss count.
@@ -27,16 +32,30 @@ The universal coefficient drops from 8 to 6. The last term improves on $6(1+h)$ 
 | General factor $6(1+h)$ | [ordinary_six](Lru/Six.lean) |
 | General factor $16+\tfrac72 h\ln 2$ | [ordinary_leading](Lru/Leading.lean) |
 | A comparison using the actual popularities | [Split.compare](Lru/Comparison.lean) |
-| Factor $1+h$ for $h\le1/2$ | [ordinary_sparse](Lru/Sparse.lean) |
-| Exact optimum on the low-entropy class and bounds on the unrestricted optimum | [sparse_optimal, constant_bounds, optimal_valid](Lru/Constant.lean) |
+| Factor $2-Q^2$ for $k=2$ | [two_collision, ordinary_two](Lru/TwoSlots.lean) |
+| Factor $1+h$ for $k\le2$ or $h\le2/3$ | [ordinary_cases](Lru/TwoThirds.lean) |
+| Necessary conditions for a counterexample | [counterexample_region](Lru/Constant.lean) |
+| Exact optimum on the low-entropy class and bounds on the unrestricted optimum | [two_thirds_optimal, constant_bounds, optimal_valid](Lru/Constant.lean) |
 
-**What is optimal?** For any set of allowed entropy values, `valid` is the set of real $C$ for which $L\le C(1+h)O$ holds throughout that class. The infimum for all entropies is attained and lies in **$[1,6]$**. Deciding whether it is 1 remains open. For $h\le1/2$ the least such coefficient is **1**. A single request on two equally likely pages with one slot already forces this lower bound. This example says nothing about the best coefficient at a fixed positive entropy. The dependence on entropy for large $k$ is sharp in order by the uniform example below.
+**What is optimal?** For any set of allowed entropy values, `valid` is the set of real $C$ for which $L\le C(1+h)O$ holds throughout that class. The infimum for all entropies is attained and lies in **$[1,6]$**. Deciding whether it is 1 remains open. For $h\le2/3$ the least such coefficient is **1**. A single request on two equally likely pages with one slot already forces this lower bound. This example says nothing about the best coefficient at a fixed positive entropy. The dependence on entropy for large $k$ is sharp in order by the uniform example below.
 
 ## Model and proof strategy
 
 [Stream](Lru/Stream.lean) averages over words by the finite product law, with the latest request on the left. Ordinary LRU uses the distinct reuse distance definition. The first occurrence of each page misses. Every repeat misses exactly when at least $k$ distinct other pages have appeared since its previous use. Those pages occupy the $k$ most recent distinct positions before the request. [Offline](Lru/Offline.lean) defines legal demand-paging runs by induction from empty. Hits preserve the set. Misses insert the page and evict exactly one old resident if full. OPT is the least miss count among all such runs on each realized word, with eviction choices allowed to depend on the future.
 
-The [paper](paper/main.pdf) gives full proofs in Sections 9.3 and 9.4. The formalization uses finite product expectations. There are no stationary, moment or cost-comparison premises.
+The [paper](paper/main.pdf) gives full proofs in Sections 9.3 through 9.5. The formalization uses finite product expectations. There are no stationary, moment or cost-comparison premises.
+
+## Two slots at every entropy
+
+Let $Q=\sum_i p_i^2$ be the probability that two independent requests match. With two slots,
+
+$$
+L\le(2-Q^2)O\le(1+h)O.
+$$
+
+[Returns](Lru/Returns.lean) identifies patterns that force the deterministic bound $L\le 2O$ to have slack. In chronological order, a pattern $b,a,b,c,b$ on three different labels earns a point at the miss on $c$, even if the middle $b$ repeats. Section 9.5 spells out the boundary cases. For every word, LRU misses plus points are at most twice the cost of every legal offline run. The proof keeps track of one pending point and accounts for overlaps.
+
+[ReturnRate](Lru/ReturnRate.lean) conditions on the request just before a miss candidate and bounds the point probability on a finite history. [TwoSlots](Lru/TwoSlots.lean) proves that the expected number of points is at least $Q^2 L/(2-Q^2)$. [Collision](Lru/Collision.lean) shows that $1-Q^2\le h$ for all $k\ge2$ by a binary entropy inequality and a geometric sum. The [independent replay](checks/returns.py) checks both the pathwise inequality and the expected cost comparison on small catalogues.
 
 ## Why coefficient one works for low entropy
 
@@ -58,7 +77,17 @@ $$
 - [Races](Lru/Races.lean) and [Wait](Lru/Wait.lean) control the exceptions. A fast page missing in the gap costs at most $Rs$ per step after summing over pages. For a fast page $i$ unseen before the last slow request, write $b_m$ for that event's probability, with $b_0=0$. Then $b_{m+1}=(1-M)b_m+M(1-p_i)^m$. Summing gives $M\sum_{m<N}b_m\le s\sum_{m<N}p_i(1-p_i)^m$. This charges the second exception to the expected **first** fast misses.
 - [Comparison](Lru/Comparison.lean) combines these bounds with the expected slow run increment of at least $R$. For any $r\ge0$ with $(2+r)s\le r$ it proves $L\le(1+r)O$. This test is usable even at high entropy.
 
-For $k\ge2$, [Sparse](Lru/Sparse.lean) applies the entropy condition to each pair. If $h\le1/2$, the ratio of smaller to larger probability in every pair is at most $d=h/4$. Choose $A$ to hold the most popular $k-1$ pages. Summing geometric series down the slow probabilities and up the reciprocals of fast probabilities gives $s\le d/(1-d)^2$, hence $(2+h)s\le h$. For one slot or a catalogue that fits the policies agree. Any counterexample to coefficient one must therefore have **both** $h>1/2$ and $s>h/(2+h)$.
+[Tight](Lru/Tight.lean) retains the denominator $p_i+M$ in the first race. For $0\le h\le1$ a sufficient condition is now
+
+$$
+(2+h)t\le h,\qquad t=\sum_{i\in A}\frac{M}{p_i+M}.
+$$
+
+The two types of repeated miss charges each cost at most $Rt$ per step. The condition implies $(1+h)M\le hp_i$ for every fast page, which pays for the remaining exceptions using the first fast misses.
+
+For $k\ge3$ and $h\le2/3$, choose the most popular $k-1$ pages for $A$. Let $x$ be their smallest probability and $y,z$ the two largest remaining probabilities. [Grouped](Lru/Grouped.lean) proves that the smaller-to-larger ratio in every pair is at most $d=9h/28$. This implies $y+z\le x$. Combine the two smaller labels into one and apply the binary estimate again to obtain $y+z\le dx$. Summing geometrically gives $(1-d^2)M\le dx$. [TwoThirds](Lru/TwoThirds.lean) derives $t\le 7d/6=3h/8$, which is sufficient. The earlier [half-bit proof](Lru/Sparse.lean) remains available.
+
+Any counterexample to coefficient one must have **$k\ge3$, more than $k$ pages and $2/3<h<k-1$**. It must violate the test for $s$ for every split, and, for $h\le1$, also the test for $t$. The first remaining capacity is three.
 
 ## General bound
 
@@ -140,7 +169,7 @@ $$
 A(x)/\rho(x)\le\min\{x+2C,\ P(x)+C\min(P(x),3/2+x/12)\}.
 $$
 
-For $k\ge4$, [Crowding](Lru/Crowding.lean) limits how many pages can have similar probabilities. If $r\le k$ probabilities are in $[q,bq]$, where $b>1$, then $r\gamma\le e^{a+\gamma-1}$ for every $\gamma>0$ with $b\le e^{\gamma(1-1/b)}$. Applying this to a tail page with one, two or three of the least probable head pages bounds the missing head count, hence $x$. [Window](Lru/Window.lean) and [Ranges](Lru/Ranges.lean) verify $A(x)\le3(1+h)\rho(x)$ over seven intervals covering $1/2\le h\le1.9$. For $h\ge1.9$, [Six](Lru/Six.lean) uses $x\le0.7(1+h)$ followed by a quadratic bound up to $10/3$ bits and a linear one thereafter. The low-entropy proof covers $h\le1/2$.
+For $k\ge4$, [Crowding](Lru/Crowding.lean) limits how many pages can have similar probabilities. If $r\le k$ probabilities are in $[q,bq]$, where $b>1$, then $r\gamma\le e^{a+\gamma-1}$ for every $\gamma>0$ with $b\le e^{\gamma(1-1/b)}$. Applying this to a tail page with one, two or three of the least probable head pages bounds the missing head count, hence $x$. [Window](Lru/Window.lean) and [Ranges](Lru/Ranges.lean) verify $A(x)\le3(1+h)\rho(x)$ over seven intervals covering $1/2\le h\le1.9$. For $h\ge1.9$, [Six](Lru/Six.lean) uses $x\le0.7(1+h)$ followed by a quadratic bound up to $10/3$ bits and a linear one thereafter. The low-entropy proof covers the remaining range.
 
 [Deterministic](Lru/Deterministic.lean) also proves $L\le kO$ for every capacity, which handles $k\le3$. Between consecutive offline misses, the interval including the first miss uses at most $k$ distinct pages. Each can miss at most once in LRU.
 

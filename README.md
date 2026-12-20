@@ -13,9 +13,9 @@ A cache with three slots can match a manager who already knows which pages are p
 | Can the last K timestamps of each page recover the entire LRU-K cache? | For any deterministic tie rule at infinite age and more pages than slots, exactly for K = 1 or at most two slots. | Proposition 5.2 |
 | How long should the history be? | Against an optimal online cache with one fewer slot, the worst ratio is bounded exactly when K grows at least logarithmically in capacity. The paper gives the asymptotic constants. | Theorem 1.3 and Corollary 6.1 |
 | Can a smaller cache do much better from empty? | On the specified workload the ratio of expected misses exceeds 2.04 for every horizon of at least 100 million requests and 2.635 in the limit. | Theorem 8.2 |
-| How does ordinary LRU compare with full foresight? | At most $6(1+h)$ times the expected misses for every horizon, and at most $1+h$ times when $h\le 1/2$ bit. | Theorem 1.4 |
+| How does ordinary LRU compare with full foresight? | At most $6(1+h)$ times the expected misses for every horizon, and at most $1+h$ times when $k\le 2$ or $h\le 2/3$ bit. | Theorem 1.4 |
 
-Here $h$ is the largest Shannon entropy in bits of a group of at most $k$ pages after normalizing their probabilities. Both caches have $k$ slots. The [best universal coefficient](Lru/Constant.lean) multiplying $1+h$ is **between 1 and 6**. The exact value for unrestricted entropy remains open. It is **1** on the class $h\le 1/2$.
+Here $h$ is the largest Shannon entropy in bits of a group of at most $k$ pages after normalizing their probabilities. Both caches have $k$ slots. The [best universal coefficient](Lru/Constant.lean) multiplying $1+h$ is **between 1 and 6**. The exact value for unrestricted entropy remains open. It is **1** on the class $k\le 2$ or $h\le 2/3$. For [two slots](Lru/TwoSlots.lean) one can use the stronger factor $2-Q^2$, where $Q=\sum_i p_i^2$ is the probability that two independent requests agree. This refers to ordinary LRU with capacity two. LRU-2 is a separate policy that keeps two timestamps per page.
 
 ## What Lean verifies
 
@@ -23,7 +23,7 @@ Lean checks the exact three-page counterexample, unbounded conditional loss on t
 
 Lean proves [Theorem 1.4 including sharp order](ENTROPY.md) for every finite i.i.d. distribution, positive capacity and horizon including zero, with both caches starting empty. The [combined theorem](Lru/Constant.lean) bounds the expected misses of LRU by the smallest of three factors times the expected offline optimum. The factors are [the capacity $k$](Lru/Deterministic.lean), [$6(1+h)$](Lru/Six.lean) and [$16+\tfrac72 h\ln 2$](Lru/Leading.lean). At ten bits the bound drops from 54.59 to 40.26 after rounding. The offline cache may choose any legal eviction path using full foresight.
 
-The [low-entropy proof](Lru/Sparse.lean) counts changes among requests to the less popular pages. The [band bound](Lru/Width.lean) uses only the most popular pages. The [lower example](Lru/Sharp.lean) gives a matching dependence on entropy for $k+1$ equally likely pages.
+The [low-entropy proof](Lru/TwoThirds.lean) counts changes among requests to the less popular pages and bounds their combined mass using groups of three. The [band bound](Lru/Width.lean) uses only the most popular pages. The [lower example](Lru/Sharp.lean) gives a matching dependence on entropy for $k+1$ equally likely pages.
 
 The learning upper bound, history-length asymptotics and timeout comparison have partial formal proofs. The [verification map](VERIFICATION.md) lists the precise hypotheses, remaining arguments and the correction to the warm-history proof.
 
@@ -58,6 +58,7 @@ The formal target builds all modules and runs the [axiom audit](checks/Audit.lea
 
 ```sh
 make check
+python3 checks/returns.py
 make reproduce
 make production-test
 make production
@@ -65,6 +66,7 @@ make paper
 ```
 
 - `make check` uses Python 3.10 or later and the standard library. Leave assertions enabled. [learner.py](checks/learner.py) implements both clocks and the control encoding. [verify.py](checks/verify.py) checks the posterior by exhaustive enumeration, tests reconstruction and evaluates the timeout estimates. [rank.py](checks/rank.py) encloses the rank integral using rational arithmetic and outward rounding. [independent.py](checks/independent.py) recomputes the short examples and the rank bound with a separate implementation. Decimal output is for readability.
+- [returns.py](checks/returns.py) compares chronological LRU with dynamic programming over all legal offline cache sets for every four-page word of length zero through eight and capacities two and three. It also checks five distributions using exact integer weights.
 - `make reproduce` compiles [simulate.cpp](experiments/simulate.cpp) with C++17, runs the six rows and compares the output to the CSV. The executable takes the seed, warm-up length and measured length as positional arguments. Counts were generated with GCC 14.2 and libstdc++. Implementations of `std::uniform_int_distribution` can differ between libraries. The same seeds are reused across windows.
 - `make production-test` checks the production implementations and validates the committed CSVs offline. `make production` also downloads the five compressed traces, verifies SHA-256, reruns every comparison and checks both result files byte for byte. It requires bzip2. See the [benchmark instructions](experiments/production).
 - `make paper` compiles the manuscript with Tectonic. The source uses the AMS `amsart` class. A standard TeX installation with the required packages can also build it with two passes of pdfLaTeX from the paper directory.

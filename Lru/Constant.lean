@@ -1,5 +1,6 @@
 import Lru.Six
 import Lru.Leading
+import Lru.TwoThirds
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -30,6 +31,31 @@ theorem sparse_optimal : IsLeast (valid (Set.Iic (1/2))) 1 := by
     rw [one_mul]
     exact ordinary_sparse hp hn hk n h
   · exact fun _ h => unavoidable (by norm_num : (0:ℝ) ∈ Set.Iic (1/2)) h
+
+/-- The old half-bit class is contained in the two-thirds-bit class. -/
+theorem two_thirds_optimal : IsLeast (valid (Set.Iic (2/3))) 1 := by
+  constructor
+  · intro J eq ft p hp hn k hk n h
+    rw [one_mul]
+    exact ordinary_cases hp hn hk n (Or.inr h)
+  · exact fun _ h => unavoidable (by norm_num : (0:ℝ) ∈ Set.Iic (2/3)) h
+
+/-- Necessary conditions for any violation of the coefficient-one bound. -/
+theorem counterexample_region {p : I → ℝ} (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
+    {k : ℕ} (hk : 0 < k) (n : ℕ)
+    (violation : (1+subsetEntropy p k)*avg p n (OPT hk) < avg p n (LRU k)) :
+    3 ≤ k ∧ k < Fintype.card I ∧ 2/3 < subsetEntropy p k ∧ 1+subsetEntropy p k < k := by
+  have a : ¬(k ≤ 2 ∨ subsetEntropy p k ≤ 2/3) :=
+    fun h => not_lt_of_ge (ordinary_cases hp hn hk n h) violation
+  push_neg at a
+  refine ⟨by omega,?_,a.2,?_⟩
+  · by_contra! small
+    rw [show LRU k = distinct (I:=I) from funext (fit small)] at violation
+    exact not_lt_of_ge ((av_mono p n _ _ hp (compulsory hk)).trans
+      (le_mul_of_one_le_left (off_nn hp hn hk n) (by linarith [a.2]))) violation
+  by_contra! h
+  exact not_lt_of_ge ((det_bound hp hk n).trans
+    (mul_le_mul_of_nonneg_right h (off_nn hp hn hk n))) violation
 
 theorem eight_valid : 8 ∈ valid Set.univ := by
   intro J eq ft p hp hn k hk n _

@@ -53,6 +53,13 @@ run_cmd do
 #print axioms Lru.Price.det_bound
 #print axioms Lru.Price.ordinary_affine
 #print axioms Lru.Price.ordinary_sparse
+#print axioms Lru.Price.two_collision
+#print axioms Lru.Price.Two.entropy_collision
+#print axioms Lru.Price.ordinary_two
+#print axioms Lru.Price.Split.compare_tight
+#print axioms Lru.Price.ordinary_cases
+#print axioms Lru.Price.two_thirds_optimal
+#print axioms Lru.Price.counterexample_region
 #print axioms Lru.Price.Split.compare
 #print axioms Lru.Price.sparse_optimal
 #print axioms Lru.Price.optimal_valid
@@ -67,6 +74,13 @@ run_cmd do
 #check @Lru.Price.ordinary_leading
 #check @Lru.Price.ordinary_affine
 #check @Lru.Price.ordinary_sparse
+#check @Lru.Price.two_collision
+#check @Lru.Price.Two.entropy_collision
+#check @Lru.Price.ordinary_two
+#check @Lru.Price.Split.compare_tight
+#check @Lru.Price.ordinary_cases
+#check @Lru.Price.two_thirds_optimal
+#check @Lru.Price.counterexample_region
 #check @Lru.Price.Split.compare
 #check @Lru.Price.sparse_optimal
 #check @Lru.Price.optimal_valid

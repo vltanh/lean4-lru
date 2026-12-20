@@ -55,8 +55,9 @@ For ordinary LRU we answer the subset-entropy question of
 Kumar, Levin, Naor and Panigrahi. If the largest entropy of a group
 of pages that fits in the cache is $h$ bits, the expected number of
 misses is at most $6(1+h)$ times that of a cache that sees the future.
-For $h\le 1/2$ the factor drops to $1+h$. Both bounds hold from the
-first request on a finite catalogue.
+The factor drops to $1+h$ for every cache with at most two slots,
+and for every cache size when $h\le 2/3$. These bounds hold from
+the first request on a finite catalogue.
 \end{abstract}
 \maketitle
 \section{Introduction}
@@ -208,13 +209,19 @@ worst case. In the finite demand model one also has
 \[
  \E\LR_k(N)\le \min\{k,\,6(1+\HH),\,16+\tfrac72(\log 2)\HH\}\,\E\opt_k(N).
 \]
-If $\HH\le 1/2$, then $\E\LR_k(N)\le(1+\HH)\,\E\opt_k(N)$.
-The coefficient of $1+\HH$ on this restricted class is best possible.
+If $k\le2$ or $\HH\le 2/3$, then $\E\LR_k(N)\le(1+\HH)\,\E\opt_k(N)$.
+The coefficient of $1+\HH$ on this class is best possible.
+For two slots, with $Q=\sum_i p_i^2$, we have the stronger bound
+\[
+ \E\LR_2(N)\le (2-Q^2)\,\E\opt_2(N)\le(1+\HH)\,\E\opt_2(N).
+\]
 \end{theorem}
 Here $\opt$ is the minimum number of misses with full foresight.
-For example, if every group that fits has entropy at most half a bit,
-ordinary LRU incurs at most $50\%$ more expected misses than this
-opponent, including on short runs. A single slot and a single request
+For two slots one can use the probability $Q$ that two independent
+requests ask for the same page. For example, if $Q=3/4$, LRU has
+at most $23/16$ times the expected misses of the offline cache.
+For any capacity, if every group that fits has at most two thirds of
+a bit of entropy, LRU pays at most $5/3$ times the offline cost. A single slot and a single request
 force coefficient one, since $\HH=0$ and both caches miss once.
 For the unrestricted class our interval for the best coefficient is
 $[1,6]$. The last term of the minimum grows by less than $2.43$
@@ -1634,7 +1641,7 @@ For $1.9\le h\le10/3$ the convex quadratic
 $P(X)+(0.7h+2.46)(3/2+X/12)$ is at most $3(1+h)$ at both
 endpoints, hence throughout. For $h\ge10/3$ use
 $x+2C\le6+3a\le3(1+h)$. This proves the factor $6(1+h)$
-via \eqref{eq:twocharges} when $h\ge1/2$. The next subsection
+via \eqref{eq:twocharges} when $h\ge1/2$. The low-entropy comparison below
 handles the remaining range.
 
 \sub{A smaller slope for high entropy}
@@ -1737,23 +1744,159 @@ pages. Together the exceptions cost at most $s\E B_N$, proving
 \eqref{eq:split}.
 \end{proof}
 
-For $k\ge2$ and $h=\HH\le1/2$, every pair with probabilities in ratio
-$r\le1$ satisfies $r\le h/4$. In fact
-$\log(1+r)+r\log(1/r)/(1+r)$ increases on $(0,1]$ and at $1/8$
-exceeds $(\log 2)/2$, since $(9/8)^6>2$. Thus $r<1/8$. Concavity
-gives $\log(1+r)\ge8r\log(9/8)>(4r/3)\log 2$, while the second
-term is at least $(8r/3)\log 2$. Take $A$ to be the most probable
-$k-1$ pages. If $v$ is the largest slow probability and $d=h/4$,
-summing geometric series in opposite orders gives
+\sub{Keeping the exact denominator}
+For $0\le h\le1$ a stronger sufficient condition is
+\begin{equation}\label{eq:tight}
+ (2+h)t\le h,\qquad t=\sum_{i\in A}\frac{M}{p_i+M}.
+\end{equation}
+Write $U$ for the expected number of distinct fast pages.
+In the first race above, keep the bound $p_y/(p_i+M)$ for reaching
+$y$ first, retaining $(M-p_y)/p_i$ for the second race. This gives
+$Rt$ extra LRU misses per step. Likewise, the first offline exception
+costs at most $Rt$ per step. For each fast $i$, \eqref{eq:tight}
+implies $2M\le hp_i$, hence $(1+h)M\le hp_i$. The telescoping
+bound for the second exception is therefore at most $hU/(1+h)$.
+It follows that
 \[
- M\le\frac{v}{1-d},\qquad
- \sum_{i\in A}1/p_i\le\frac{d}{v(1-d)},\qquad
- (2+h)s\le\frac{(2+h)d}{(1-d)^2}\le h .
+ \E\LR_k(N)-(1+h)\E\opt_k(N)
+ \le (2+h)NRt+hU-h\E B_N\le0
 \]
-This proves the last assertion of Theorem~\ref{entropy}, including
-the empty start. For $k=1$ or a catalogue that fits, equality of the
-two costs suffices. The one-request example from the introduction
-proves optimality across the whole low-entropy class.
+since $\E B_N\ge NR+U$.
+
+\sub{Using groups of three}
+Let $h=\HH\le2/3$, $d=9h/28$ and $q=3/14$. Suppose a page of
+mass $x$ and a group of total mass $rx$, $0<r\le1$, fit together.
+Merging the group into one label only decreases entropy, so
+\[
+ f(r)=\log(1+r)+\frac{r}{1+r}\log(1/r)\le h\log 2 .
+\]
+In fact $r\le d$. The derivative of $f$ is $-\log r/(1+r)^2$ and
+$f(q)>(2/3)\log 2$ by $(17/14)^{51}(14/3)^9>2^{34}$. Thus $r<q$.
+On $(0,q]$ the function $f(r)/r$ is decreasing, by concavity of
+$\log(1+r)$ and monotonicity of $\log(1/r)/(1+r)$. This gives the
+claim.
+
+Take $k\ge3$ and more pages than slots. Let $A$ contain the $k-1$
+most probable pages, with smallest probability $x$. Let $y,z$ be
+the largest two probabilities in $S$, in decreasing order. Pairwise
+separation gives $z\le dy$ and $y\le dx$, so $y+z\le x$. Applying
+the group estimate to these two pages together with the page of
+mass $x$ now gives $y+z\le dx$. Summing the remaining geometric
+series yields
+\[
+ (1-d^2)M\le (1-d^2)y+(1+d)z\le y+z\le dx .
+\]
+The sum of $1/(p_i+M)$ over the other fast pages is at most
+$d/(x(1-d))$, by summing reciprocals in reverse order. Hence
+\[
+ t\le\frac{d}{1+d-d^2}+\frac{d^2}{(1-d)(1-d^2)}
+ \le d-\frac{16}{25}d^2+\frac{27}{20}d^2
+ \le\frac76d=\frac38 h .
+\]
+For the middle inequality use $(16/25)(1+d-d^2)\le1-d$ and
+$(1-d)(1-d^2)\ge20/27$ on $[0,3/14]$. This proves \eqref{eq:tight}.
+One slot or a catalogue that fits gives equality of the two costs.
+The next argument handles two slots without any entropy restriction.
+
+\subsection{Two slots at every entropy}
+Write $Q=\sum_i p_i^2$. We first prove the factor $2-Q^2$, then show
+that $1-Q^2\le\HH$. We can assume at least three labels.
+
+\sub{Returns that force slack}
+Read a word in chronological order. Call a prefix safe if it is empty,
+uses a single label, or has the form $vab^j$ with $a\ne b$, $j\ge1$,
+where $v$ is empty or ends in $b$. Thus the current run of $b$'s
+began by returning to $b$ after one intervening request, with a
+convention at the beginning. Mark each LRU miss that follows a safe
+prefix. A mark earns a point if the next request returns to the label
+just before the miss, or the word ends at the miss. The first request
+and the first occurrence of the second distinct label always earn
+their points.
+
+For any legal offline run of cost $m$, let $L$ count LRU misses and
+$W$ count the points, including a pending mark at the end. Then
+\begin{equation}\label{eq:points}
+ L+W\le2m .
+\end{equation}
+Here is an induction that accounts for overlapping patterns. Write
+$B$ for $L$ plus points already decided by a following request,
+and $P$ for the pending mark, zero or one. Maintain $B+P\le2m$.
+When the offline set contains a label outside LRU, also maintain
+$B+1+\ind_{\{\text{safe}\}}\le2m$. Both assertions hold initially.
+On an offline miss the old pending mark can contribute at most $P$
+and the new LRU miss and mark together cost at most two. For the
+second assertion, a new LRU miss leading to a safe prefix can occur
+only on the first or second request, when there is no discrepancy.
+Otherwise the two new units suffice.
+
+On an offline hit that LRU misses, the previous sets differed.
+The old mark cannot earn a point, since a return would hit in LRU
+and the first two distinct pages cannot create a discrepancy.
+Use the second assertion for the new miss and possible mark.
+After a hit on a label different from the preceding one, both sets
+contain those two labels, so the second assertion becomes vacuous.
+On an LRU hit there is no new mark. A repeat of the preceding label
+preserves safety and, in the presence of a discrepancy, earns no
+point. These cases establish both assertions and prove \eqref{eq:points}.
+
+\sub{Averaging on a finite word}
+Put $s=Q^2$, $\delta=s/(2-s)$ and
+\[
+ D_b=\sum_{a\ne b}p_a(1-p_b-p_a),\qquad R_b=D_b/(1-p_b).
+\]
+Fix the label $b$ immediately before a new request and let $n$ earlier
+requests be independent. Write $C_n(b)$ for the probability of an LRU
+miss on the new request and $G_n(b)$ for the probability that it
+earns a point, using an independent following request even at the end.
+This last convention only reduces the point count. Then
+\[
+ C_0(b)=G_0(b)=1-p_b,\qquad
+ C_{n+1}(b)=p_b C_n(b)+D_b,\qquad
+ G_{n+1}(b)\ge p_b G_n(b)+p_b^2D_b .
+\]
+Indeed another $b$ immediately before $b$ can be dropped. If instead
+it is $a\ne b$, a miss requires a request outside $\{a,b\}$.
+A $b$ immediately before $a$ and another immediately after the miss
+suffice for the point. The left boundary only helps. Since
+$0\le R_b\le1-p_b$, induction gives
+\[
+ G_n(b)-\delta C_n(b)\ge(p_b^2-\delta)R_b .
+\]
+
+Choose $z$ of maximum probability $u=p_z$. For $b\ne z$,
+\[
+ R_z\le R_b\le 2(1-u-p_b).
+\]
+Indeed $D_b=1-Q-2p_b+2p_b^2$. After clearing denominators, the
+differences for the two inequalities are respectively $u-p_b$
+times $V$ and $V$, where $V=(1-u-p_b)^2+Q-u^2-p_b^2\ge0$.
+Thus
+\[
+ \sum_b p_b R_b\le uR_z+2D_z=(2-u)R_z,\qquad
+ \sum_b p_b^3 R_b\ge Q^2R_z
+\]
+by Cauchy--Schwarz. Since $Q^2\le u$, averaging the induction bound
+gives $\sum_b p_bG_n(b)\ge\delta\sum_b p_bC_n(b)$.
+The first request always earns a point. Summing and applying
+\eqref{eq:points} gives $(1+\delta)\E L\le2\E\opt_2(N)$, as claimed.
+
+\sub{From collision probability to entropy}
+For $0<r\le1$ the binary entropy above satisfies
+$f(r)\ge 4r\log 2/(1+r)^2$. Indeed $(1+r)^2f(r)/r$ is decreasing.
+Its derivative is $-((1-r^2)\log(1+r)+r^2\log r)/r^2\le0$,
+using $\log(1+r)\ge r/2$ and $-\log r\le(1/r-r)/2$.
+The latter follows by differentiation and equality at one.
+
+If $h=\HH<1$, set $e=\sqrt{1-h}$. For any two probabilities
+$x\ge y$, the binary bound gives $(1+e)y\le(1-e)x$.
+Consequently the total mass $Y$ below a largest probability $x$
+in any subset satisfies $2eY\le(1-e)x$ by a geometric series.
+Induction on the subset size now gives
+$e(\sum p_i)^2\le\sum p_i^2$, since $e(x^2+2xY)\le x^2$.
+On the full catalogue $e\le Q$, as required. For $h\ge1$ the claim
+is immediate. This completes the proof of Theorem~\ref{entropy}.
+The one-request example in the introduction proves optimality of the
+coefficient on the stated class.
 
 \sub{Formal checks}
 The Lean development also gives $2233(1+\log B)$ for the band bound.
@@ -1780,8 +1923,10 @@ when the entire resident set must be recoverable from the censored
 history. Theorems~\ref{threshold} and~\ref{sharp} allow controllers
 that consult their resident set. For ordinary LRU, does
 $\E\LR_k(N)\le(1+\HH)\E\opt_k(N)$ always hold? A counterexample must
-have $\HH>1/2$, at least two slots, more pages than slots, and
-$s>\HH/(2+\HH)$ for the split in \eqref{eq:split}.
+have at least three slots, more pages than slots, and
+$2/3<\HH<k-1$. It must have $s>\HH/(2+\HH)$ for every split in
+\eqref{eq:split}. When $\HH\le1$, it must also violate
+\eqref{eq:tight} for every such split.
 
 \sub{Reproducibility and proof status}
 The repository contains both learners, independent numerical checks and
