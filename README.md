@@ -1,6 +1,6 @@
 # How much memory does optimal paging need?
 
-[Read the AMS manuscript](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Numerical checks](checks/results.txt) · [Simulation counts](experiments/simulation.csv)
+[Read the AMS manuscript](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Lean proofs](Lru.lean) · [Verification map](VERIFICATION.md) · [Numerical checks](checks/results.txt) · [Simulation counts](experiments/simulation.csv)
 
 A cache with three slots can match a manager who already knows which pages are popular using a control variable with four possible settings. Three settings cannot always do this, even with randomized decisions. The rule observes the unordered resident set and request number separately. It learns over time from independent requests with a fixed distribution.
 
@@ -10,10 +10,16 @@ A cache with three slots can match a manager who already knows which pages are p
 | --- | --- | --- |
 | How many control states are necessary? | Exactly $m+1$ for $m\ge 2$ slots with a larger catalogue. One rule covers unknown finite and countable catalogues. | Theorem 1.2 and Corollary 3.3 |
 | Can LRU-2 minimize the next miss probability after every observed history? | An eight-request example gives 8/25 for LRU-2 versus 7/25 for a feasible competitor. It recurs after warm-up. | Proposition 5.1 |
-| Can the last K timestamps of each page recover the entire LRU-K cache? | With the stated ties and more pages than slots, exactly for K = 1 or at most two slots. | Proposition 5.2 |
+| Can the last K timestamps of each page recover the entire LRU-K cache? | For any deterministic tie rule at infinite age and more pages than slots, exactly for K = 1 or at most two slots. | Proposition 5.2 |
 | How long should the history be? | Against an optimal online cache with one fewer slot, the worst ratio is bounded exactly when K grows at least logarithmically in capacity. The paper gives the asymptotic constants. | Theorem 1.3 and Corollary 6.1 |
 | Can a smaller cache do much better from empty? | On the specified workload the ratio of expected misses exceeds 2.04 for every horizon of at least 100 million requests and 2.635 in the limit. | Theorem 8.2 |
 | How does ordinary LRU compare with full foresight? | A bound linear in one plus subset entropy holds for every horizon. It is sharp in order. | Theorem 1.4 |
+
+## What Lean verifies
+
+Lean checks the exact three-page counterexample, unbounded conditional loss on three pages, and the full reconstruction classification. It also proves an explicit lower bound from an empty cache for every randomized controller within the full-state budget. The bound is positive at every horizon of at least $m+2$ requests. It counts all ordered distinct prefixes and all possible outside requests.
+
+The learning upper bound, history-length asymptotics, timeout comparison and offline analysis have partial formal proofs. The [verification map](VERIFICATION.md) lists the precise hypotheses, remaining arguments and the correction to the warm-history proof.
 
 ## Scope
 
@@ -25,7 +31,14 @@ The finite comparison uses 4,096 pages of probability 5/20,512 and 32 pages of p
 
 ## Reproduction
 
-Run these commands at the repository root. Each target can be used independently.
+The [toolchain](lean-toolchain) pins Lean 4.19.0. With Elan installed, run the following at the repository root. Fetching the mathlib cache is optional.
+
+```sh
+lake exe cache get
+make formal
+```
+
+The formal target builds all modules and runs the [axiom audit](checks/Audit.lean). See the [recorded output](checks/axioms.txt). The other targets run independently.
 
 ```sh
 make check
@@ -33,8 +46,8 @@ make reproduce
 make paper
 ```
 
-- `make check` uses Python 3.10 or later and the standard library. Leave assertions enabled. [learner.py](checks/learner.py) implements both clocks and the control encoding. [verify.py](checks/verify.py) checks the posterior by exhaustive enumeration, tests reconstruction and evaluates the timeout estimates. [rank.py](checks/rank.py) encloses the rank integral using rational arithmetic and outward rounding. Decimal output is for readability.
+- `make check` uses Python 3.10 or later and the standard library. Leave assertions enabled. [learner.py](checks/learner.py) implements both clocks and the control encoding. [verify.py](checks/verify.py) checks the posterior by exhaustive enumeration, tests reconstruction and evaluates the timeout estimates. [rank.py](checks/rank.py) encloses the rank integral using rational arithmetic and outward rounding. [independent.py](checks/independent.py) recomputes the short examples and the rank bound with a separate implementation. Decimal output is for readability.
 - `make reproduce` compiles [simulate.cpp](experiments/simulate.cpp) with C++17, runs the six rows and compares the output to the CSV. The executable takes the seed, warm-up length and measured length as positional arguments. Counts were generated with GCC 14.2 and libstdc++. Implementations of `std::uniform_int_distribution` can differ between libraries. The same seeds are reused across windows.
 - `make paper` compiles the manuscript with Tectonic. The source uses the AMS `amsart` class. A standard TeX installation with the required packages can also build it with two passes of pdfLaTeX from the paper directory.
 
-This repository contains a research manuscript and executable checks. The proofs have not been independently peer reviewed or formalized in Lean.
+This research manuscript has not been independently peer reviewed.

@@ -2,12 +2,17 @@ PYTHON ?= python3
 CXX ?= c++
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra
 
-.PHONY: check paper reproduce
+.PHONY: check paper reproduce formal
 
 check:
 	$(PYTHON) checks/learner.py
 	$(PYTHON) checks/verify.py
 	$(PYTHON) checks/rank.py
+	$(PYTHON) checks/independent.py
+
+formal:
+	lake build
+	lake env lean checks/Audit.lean
 
 paper:
 	cd paper && tectonic main.tex

@@ -101,7 +101,7 @@ policy may use $n$ and $m$ and has to work for every positive law.
 
 \begin{theorem}[Exact memory threshold]\label{threshold}
 The minimum number of control states for universal attainment of
-$g_m(p)$ is $m+1$. The following quantitative statements hold.
+$g_m(p)$ is $m+1$. Here are the quantitative bounds.
 \begin{enumerate}
 \item A deterministic rule using $m+1$ states has next-request miss
 probability $g_m(p)+O_p(t^{-\eta})$ for some $\eta=\eta(p,m)>0$.
@@ -109,8 +109,8 @@ Its empirical miss rate converges almost surely to $g_m(p)$.
 \item For any rule with at most $m$ states, even randomized and
 time-dependent, a uniform mixture over assignments of two fixed
 popularity levels incurs a strictly positive excess in limiting inferior
-expected average cost. The bound holds for each finite horizon up to
-an additive initialization term.
+expected average cost. The explicit bound \eqref{eq:empty} is positive
+for every horizon of at least $m+2$ requests.
 \end{enumerate}
 \end{theorem}
 Here the subscript in $O_p$ indicates dependence on the fixed probability
@@ -137,6 +137,8 @@ large for every $m,K\ge2$.
 \item The smaller-cache conclusion of \cite[Theorem 3.9]{jacm} remains
 valid for competitors whose whole cache is determined by the censored
 history. We characterize exactly when LRU-$K$ itself has this property.
+The classification holds for every deterministic rule for resolving
+ties at infinite age.
 \end{itemize}
 
 What if a controller can also inspect its own cache? Let $R_{m,K}$
@@ -547,49 +549,83 @@ Indeed, fix a decoder at the next time, replace every kernel by
 $\lambda$ times one common kernel, and bound the error of the resulting
 randomized decoder at time $t$ by $e_t$ from below.
 
-For each law, after one or more steps there are at least $d$ states
-with mass at least $\delta=b/S^2$. Start the previous step from any
-state of mass at least $1/S$. A hit retains its set. Each of the $n-m$
-outside requests yields a different set, since only its new label can
-enter. Each group has probability at least $b/S$ and can split over
-at most $S$ configurations.
-
-If $e_t<\lambda\delta$, these groups of $d$ heavy states for the $L$
-laws must be disjoint. They exhaust all $S$ states. In each state a
-unique law has mass at least $\delta$, while all other masses together
-are below $\lambda\delta$. After any one transition from this particular
-state, its dominant law still dominates the others combined, by the
-kernel inequality. Thus no next-time decoder can reduce the sum of
-errors originating at this state below the sum of the other masses.
-Summing shows $e_{t+1}\ge e_t$ whenever $e_t<\lambda\delta$ and
-$t\ge1$. Together with \eqref{eq:decay} and $e_0=L-1$, this yields
-$e_t\ge\lambda^2\delta$ for all $t$. If fewer states were available,
-the small-error case would already be impossible.
-
-Let $B_t=\sum_H\Prob_H(H\not\subset C_t)$. Given a configuration,
-hypothetically request a fixed outside label, for example the smallest
-one, simulate the prescribed transition, and output the intersection
-of the old and new caches. This has size $h$ and equals $H$ whenever
-both sets contain $H$. The hypothetical request has true probability
-at least $b$, hence
+\sub{How much probability can a small set capture?}
+For $t\ge1$, every collection $A$ of fewer than $d$ configurations
+satisfies
 \[
-              B_t+b^{-1}B_{t+1}\ \ge\ e_t\ \ge\ \lambda^2\delta .
+             P_t^H(A^c)\ge b \qquad\text{for every }H.
 \]
-This gives a positive uniform lower bound on average excess over pairs
-of successive steps.
+Indeed, fix the previous configuration. Consider one hit and each of
+the $n-m$ outside requests. The $d$ groups of possible successor
+configurations are disjoint. A hit preserves the set, whereas a miss
+introduces exactly its own label. Thus $A$ misses an entire group,
+even when the controller randomizes. The corresponding request has
+probability at least $b$. Average over the previous configuration.
 
-For an empty start, condition on a prescribed prefix of $m$ distinct
-requests, which has probability at least $b^m$ under every law. Given
-that prefix the initial full-state distribution is common to the laws.
-The proof applies without change, since $e_0=L-1$ also for a common
-random initialization. Even off the prefix the expected excess is
-nonnegative, as no set of at most $m$ pages covers mass above
-$ha+b$. Thus the uniform average excess over $N$ requests, divided by
-$N$, is at least
+Use a maximum-likelihood decoder, resolving ties arbitrarily. Suppose
+$t\ge1$ and $e_t<\lambda b$. Each law must have at least $d$ states
+decoded to it, since otherwise its own error would be at least $b$.
+The state budget forces exactly $d$ for each law. Fix a state $s$
+decoded to $H$ and let $u_s=\sum_{J\ne H}P_t^J(s)$. Removing $s$
+from the $d$ states decoded to $H$ gives
 \[
-    \frac{b^m(a-b)\lambda^2\delta}{L(1+b^{-1})}-O_{n,m,a,b}(1/N).
+             b\le P_t^H(s)+e_t-u_s .
 \]
-All bounds allow a horizon-dependent rule and fresh randomization.
+Indeed, outside this smaller set the mass under $H$ is its mass at
+$s$ plus its decoding errors elsewhere. Hence
+\[
+ u_s\le e_t-\lambda(e_t-u_s)<\lambda P_t^H(s).
+\]
+For the last inequality use $e_t<\lambda b$ and the preceding display.
+By kernel domination the contribution from $H$ on each transition
+out of $s$ dominates the combined contributions from its rivals.
+No decoder of the successor can reduce the error originating at $s$.
+Summing gives $e_{t+1}\ge e_t$. Together with \eqref{eq:decay} in the
+case $e_t\ge\lambda b$ and $e_0=L-1$, we have
+\[
+                       e_t\ge\lambda^2 b\qquad(t\ge0).
+\]
+
+\sub{From decoding to misses}
+Put $B_t=\sum_H\Prob_H(H\not\subset C_t)$ and $\rho=(n-m)b$.
+Given the current configuration, draw a hypothetical request uniformly
+outside the cache, simulate the controller's transition, and decode
+by intersecting the old and new sets. This intersection has size $h$.
+We claim
+\[
+                  B_{t+1}\ge \rho e_t\ge \rho\lambda^2 b .
+\]
+For each law and state already containing $H$, every decoding error
+forces $H$ to be missing after the simulated transition. The true law
+dominates $\rho$ times the hypothetical request distribution. For a
+state missing a particular member of $H$, the defect persists unless
+that page is requested, an event of persistence with probability at
+least $(n-1)b\ge\rho$. This covers even a unit decoding error.
+Average over the current state and sum over the laws. The randomized
+decoder's total error is at least $e_t$, proving the claim.
+
+\sub{Starting empty}
+All ordered prefixes of $m$ distinct requests can be counted together.
+Each has probability at least $b^m$ under every law. Conditional on
+any one prefix, the distribution of the resulting full configuration
+depends only on the controller and the prefix. Taking mass $b^m$
+from each of these disjoint events yields the same subdistribution
+under every law, of total mass
+\[
+                        w=\frac{n!}{(n-m)!}\,b^m .
+\]
+Normalize it and apply the full-cache proof starting at time $m$.
+The remaining paths contribute nonnegative excess, since no cache
+of size at most $m$ covers mass above $ha+b$. Write $\miss_T$
+for the number of misses in the first $T$ requests. For
+$T=m+N+1$ with $N\ge0$ we obtain the finite bound
+\begin{equation}\label{eq:empty}
+ \frac1{LT}\sum_H\left(\E_H\miss_T-T(d-1)b\right)
+ \ \ge\ \frac NT\,\frac{w(a-b)\rho\lambda^2 b}{L}.
+\end{equation}
+This remains valid with arbitrarily many partial configurations,
+a horizon-dependent rule and fresh randomization. Only the number
+of full configurations enters the state budget.
 \end{proof}
 
 \begin{corollary}[Without a clock]\label{noClock}
@@ -673,9 +709,12 @@ and the observation
  \gap\, A^{K-1} C A .
 \]
 Each of the $s$ gaps admits every label except $C$. The single gap is
-$A$. Immediately before the final $CA$, every label except $C$ is resident, since
-the repeated labels have finite age and $C$ has infinite age.
-The next miss evicts $B$ and the final request hits. Retaining the
+$A$. Take a cut just after $B^K$. Before the last $CA$,
+exactly $m-1$ labels have occurred at least $K$ times since that cut,
+namely $A$ and the guards. All are resident and survive the request
+to $C$ by the protection argument in Proposition~\ref{reconstruct}.
+The final $A$ hits, so $B$ is missing. This proof applies after
+arbitrary earlier requests. Retaining the
 fixed labels $B,G_1,\ldots,G_{m-2}$ once seen and using LRU in all
 remaining slots instead misses on $C$ in the next prediction. This
 rule is a function of the last occurrence times. Give one label mass
@@ -719,21 +758,39 @@ inferred from $w$. A controller that uses its current cache may
 condition on information beyond $w$.
 
 \begin{proposition}[Reconstruction]\label{reconstruct}
-For $n>m$, with the stated ties, the full LRU-$K$ cache is recoverable
-from $w$ for all histories exactly when $K=1$ or $m\le2$.
+For $n>m$, under any deterministic tie rule at infinite age, the full
+LRU-$K$ cache is recoverable from $w$ for all histories exactly when
+$K=1$ or $m\le2$.
 \end{proposition}
 \begin{proof}
-The one-slot and ordinary LRU cases are immediate. With two slots let
-$x$ be the last request, and $u$ the last non-$x$ request, at time $j$.
-If none exists the result is immediate. If no non-$x$ label has finite
-age, all gaps are $x$ and the whole history is determined. Otherwise
-let $y$ be the youngest finite-age non-$x$ label, with $K$th last
-occurrence at $i$. If $y=u$, the answer is $xu$ since $u$ wins against
-every non-$x$ page when $x$ is loaded. If $y\ne u$, every gap in
-$(i,j]$ must be $x$. Thus we know whether $x$ occurred at least $K$
-times there. If so the best page at $j$ was $x$ and it shared the cache
-with $u$. Otherwise $y$ was best and shared it with $u$. The final
-run of $x$ leaves $xu$ or $xy$, respectively.
+One slot holds the last request. For $K=1$ the last occurrence
+times give the LRU set. For two slots we prove a stronger statement.
+Any common suffix containing $K$ requests to each of two different
+pages forces the two final caches to agree, irrespective of the
+prefixes and even if the tie rules differ.
+
+A useful observation applies to every capacity. If fewer than $m$
+pages have appeared $K$ times since a chosen cut, then each such
+page is resident and survives the next request. Indeed, after a
+page's $K$th occurrence since the cut, evicting it would require
+all $m$ residents to have at least $K$ occurrences since that cut.
+The set of pages reaching this threshold only grows as the cut stays
+fixed.
+
+For the two-slot assertion, induct on the length of the common suffix.
+Remove its last request $a$. At least one page different from $a$
+still has $K$ occurrences. In this shortened word take the shortest
+terminal segment in which any page reaches $K$. Exactly one page $z$
+reaches the threshold in this segment. It survives the request $a$
+in both runs by the preceding observation. If $z\ne a$, the final
+pair is $\{z,a\}$. Otherwise the shortened word already contains
+two different pages with $K$ occurrences, so the induction hypothesis
+applies and the last request is a hit in both runs.
+
+Finally take two different histories with the same observation and
+look at the last position where they differ. Both entries must be
+erased, so the common suffix after that position contains $K$ copies
+of each of the two different labels. This proves recoverability.
 
 For $m\ge3,K\ge2$, take $m-3$ additional labels and let $P$ be the
 concatenation of their $K$-fold runs. In the histories
@@ -745,9 +802,12 @@ $B,C$ and the additional labels occupy the $m-1$ protected positions.
 They outrank $A$ and $D$ even with an arbitrary common prefix. The
 first request of the following $D$ run leaves them resident and the
 rest of that run consists of hits. Before the final $AD$, the cache
-therefore contains $B,C,D$ and the additional labels. With $x=C$, $D$ has infinite age and is
-evicted for $A$, which is then evicted for $D$. With $x=D$, $B$ is
-oldest and is evicted for $A$, and $D$ hits. All extra labels survive.
+therefore contains $B,C,D$ and the additional labels. With $x=C$, $D$ has only $K-1$
+occurrences since the start of the $B$ run. Its $K$th request is
+therefore older than $B$'s, or its age is infinite. It is evicted
+for $A$. Since $K\ge2$, the same comparison evicts $A$ for $D$.
+With $x=D$, the $K$ occurrences of $D$ are strictly after the $B$
+run. Now $B$ is oldest and is evicted for $A$, and $D$ hits. All extra labels survive.
 For $m=3,K=2$ the words are $ABBCCCDAD$ and $ABBDCCDAD$.
 
 This gives a uniform decoding error bound as well. Denote the two
@@ -857,9 +917,9 @@ $(1-\eps)(1+\xi)>1+\eps$, and put
 \]
 For $I(u)=u-1-\log u$, the difference
 $I(z)-I((1-\eps)z)=\eps z+\log(1-\eps)$ is bounded below by
-$c_{\xi,\eps} I(z)$ for $z\ge1+\xi$. This follows by continuity,
-strict increase of $I$ above one and the positive ratio limit at
-infinity. The single Poisson term with $K-1$ arrivals gives
+$c_{\xi,\eps} I(z)$ for $z\ge1+\xi$. In fact one may use $c_{\xi,\eps}=\eps^2/(1+\eps)$.
+Indeed $-\log(1-\eps)\le\eps/(1-\eps)$ and
+$1/(1-\eps)\le z/(1+\eps)$. Subtract and use $I(z)\le z$. The single Poisson term with $K-1$ arrivals gives
 \[
  1-F_K(v)\ge e^{-v}\frac{v^{K-1}}{(K-1)!}
  \ge \frac{c}{z\sqrt K}\exp\{-K I((1-\eps)z)\}
@@ -1093,7 +1153,12 @@ It encloses the exponentials by the alternating series through degrees
 60 and 61. For $Q$ it rounds both success parameters down, then the
 lower-tail terms of the binomial convolution up. For each interval
 mass it uses a lower left survival bound and an upper right bound.
-The arithmetic for the spare uses rational powers directly.
+The arithmetic for the spare uses rational powers directly. A separate
+check uses $6000$ subintervals, alternating bounds of degrees seven and
+eight for the single mesh ratio $e^{-1/2500}$, and outward-rounded
+recurrences for the binomial masses. It gives $\E P>14.9312$. We keep
+the first certificate's weaker threshold so that either calculation
+suffices.
 
 In a stationary history at least $P-2$ hot pages are absent from the
 full $4098$-slot cache. The resulting lower bound on the rate is
@@ -1313,12 +1378,20 @@ that consult their resident set. For ordinary LRU the order of the
 dependence in Theorem~\ref{entropy} is tight, but the best universal
 constant and the extremal distributions remain to be found.
 
-\sub{Reproducibility}
-The accompanying repository contains a reference implementation of
-the finite and countable catalogue learners, exhaustive checks on small histories,
-the rational certificate for Section~\ref{finite}, and the C++ simulator
-with per-seed counts. The checks exercise finite cases. The general
-results rely on the proofs above.
+\sub{Reproducibility and proof status}
+The repository contains the finite and countable catalogue learners,
+two independent numerical checks of the rank bound, and a simulator
+with the per-seed counts. The Lean~4 development proves the three-page
+conditional comparison, its unbounded amplification, and the complete
+reconstruction classification for the stated demand model. It also
+proves the finite-horizon memory lower bound from empty in
+\eqref{eq:empty}, in the equivalent form obtained by multiplying
+by $LT$. It checks the control encoding, the drift
+and convergence calculations under explicit transition hypotheses,
+and several inequalities in the history-length, timeout, and entropy
+arguments. The stochastic reductions, including the distribution of
+the random eviction boundary, are only partially formalized.
+The repository lists the hypotheses for each checked result.
 
 \begin{thebibliography}{99}
 \small

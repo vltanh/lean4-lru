@@ -20,3 +20,7 @@ Protected cold pages, lower bound: 14.928134712538318
 LRU-2, miss rate lower bound: 0.003983645614769563
 Certified ratio > 2.635 against the timeout policy
 Cold-start expected count ratio > 2.04 for N >= 100,000,000
+python3 checks/independent.py
+Posterior verified. Collision preserved on 4096 common prefixes.
+Independent lower bound on protected cold pages = 14.9312635519508062128671935577223005972728199125943815348197
+Independent miss rate lower bound = 0.00398425576286092164837503774526565924283791339949188407465282
