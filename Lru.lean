@@ -9,4 +9,6 @@ import Lru.Counterexample
 import Lru.Accounting
 import Lru.Filling
 import Lru.Width
-import Lru.Constant
+import Lru.OrdinaryLRU
+import Lru.Rank
+import Lru.Posterior

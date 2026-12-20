@@ -24,3 +24,21 @@ python3 checks/independent.py
 Posterior verified. Collision preserved on 4096 common prefixes.
 Independent lower bound on protected cold pages = 14.9312635519508062128671935577223005972728199125943815348197
 Independent miss rate lower bound = 0.00398425576286092164837503774526565924283791339949188407465282
+python3 checks/returns.py
+Checked 174,762 trace and capacity combinations and five exact laws.
+python3 checks/transfer.py
+K=1: 171 observations of length 8, posterior comparison passed.
+K=2: 2079 observations of length 8, posterior comparison passed.
+K=3: 5811 observations of length 8, posterior comparison passed.
+K=5: 6561 observations of length 8, posterior comparison passed.
+n=3, m=1, lengths 0..8: 9841 words, 4 laws, K=[1, 2, 3, 5, 9].
+n=4, m=1, lengths 0..7: 21845 words, 4 laws, K=[1, 2, 3, 5, 9].
+n=3, m=2, lengths 0..8: 9841 words, 4 laws, K=[1, 2, 3, 5, 9].
+n=4, m=2, lengths 0..7: 21845 words, 4 laws, K=[1, 2, 3, 5, 9].
+n=3, m=3, lengths 0..8: 9841 words, 4 laws, K=[1, 2, 3, 5, 9].
+n=4, m=3, lengths 0..7: 21845 words, 4 laws, K=[1, 2, 3, 5, 9].
+Verified 475290 word/capacity/history-length cases. All expected-cost checks passed.
+python3 checks/tables.py
+Passed exact arithmetic checks of 7 entropy and 14 block intervals from paper/main.tex.
+python3 checks/paper.py
+Verified the simulation and production tables against the archived CSV files.

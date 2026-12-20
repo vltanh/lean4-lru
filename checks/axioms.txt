@@ -1,4 +1,4 @@
-Checked 901 theorem declarations including auxiliaries in 66 project modules.
+Checked 954 theorem declarations including auxiliaries in 69 project modules.
 'Lru.reconstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.arbitrary_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -36,6 +36,73 @@ Checked 901 theorem declarations including auxiliaries in 66 project modules.
 'Lru.Price.uniform_width' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.uniform_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.uniform_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.entropy_coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.necessary_conditions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Rank.rank_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Rank.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Posterior.set_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Lru.Rank.rank_comparison : ∀ {m k : ℕ},
+  0 < m →
+    0 < k →
+      ∀ (w : Lru.Word),
+        Lru.Rank.misses m k w + Finset.card (Lru.Rank.top m k w \ Lru.play m k w) ≤
+            Lru.Rank.before m k w + Lru.Rank.afterRank m k w ∧
+          Lru.Rank.afterRank m k w ≤ Lru.Rank.before m k w
+@Lru.Rank.twice : ∀ {m k : ℕ}, 0 < m → 0 < k → ∀ (w : Lru.Word), Lru.Rank.misses m k w ≤ 2 * Lru.Rank.before m k w
+@Lru.Posterior.set_score : ∀ {I J : Type} [inst : Fintype I] [inst_1 : DecidableEq I] [inst_2 : Fintype J] (c : I → ℕ)
+  (G : J → Finset I) [inst_3 : Fintype (Equiv.Perm I)] (p : I → ℝ),
+  (∀ (i : I), 0 < p i) →
+    ∀ (T S : Finset I),
+      T.card = S.card →
+        (∀ a ∈ T, ∀ b ∈ S, b ∉ T → c b ≤ c a) →
+          (∀ a ∈ T, ∀ b ∈ S, b ∉ T → ∀ (j : J), b ∈ G j → a ∈ G j) →
+            ∑ i ∈ S, Lru.Posterior.score c G p i ≤ ∑ i ∈ T, Lru.Posterior.score c G p i
+@Lru.Price.ordinary_entropy : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ} {k : ℕ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ (hk : 0 < k) (N : ℕ),
+        Lru.Price.avg p N (Lru.Price.LRU k) ≤ Lru.Price.entropyFactor p k * Lru.Price.avg p N (Lru.Price.OPT hk) ∧
+          Lru.Price.entropyFactor p k ≤ Lru.Price.generalFactor k (Lru.Price.subsetEntropy p k) ∧
+            (k ≤ 2 ∨ Lru.Price.subsetEntropy p k ≤ 2 / 3 →
+              Lru.Price.entropyFactor p k ≤ 1 + Lru.Price.subsetEntropy p k)
+def Lru.Price.entropyFactor : {I : Type} → [inst : Fintype I] → (I → ℝ) → ℕ → ℝ :=
+fun {I} [Fintype I] p k =>
+  if k = 1 ∨ Fintype.card I ≤ k then 1
+  else
+    if k = 2 then 2 - Lru.Price.Two.square p ^ 2
+    else
+      if Lru.Price.subsetEntropy p k ≤ 2 / 3 then 1 + Lru.Price.subsetEntropy p k
+      else Lru.Price.generalFactor k (Lru.Price.subsetEntropy p k)
+def Lru.Price.generalFactor : ℕ → ℝ → ℝ :=
+fun k h => min (↑k) (min (6 * (1 + h)) (16 + 7 / 2 * (h * Real.log 2)))
+@Lru.Price.uniform_comparison : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {k : ℕ},
+  Fintype.card I = k + 1 →
+    ∀ (two : 2 ≤ k) (N : ℕ),
+      (k + 1) * k ^ 2 ≤ N →
+        let p := Lru.Price.uniform k;
+        let O := Lru.Price.avg p N (Lru.Price.OPT ⋯);
+        let L := Lru.Price.avg p N (Lru.Price.LRU k);
+        Lru.Price.subsetEntropy p k = Real.log ↑k / Real.log 2 ∧
+          (1 + Lru.Price.subsetEntropy p k) * O ≤ 12 * L ∧ L ≤ Lru.Price.entropyFactor p k * O
+Lru.Price.entropy_coefficients :
+  IsLeast Lru.Price.restrictedCoefficients 1 ∧
+    IsLeast (Lru.Price.valid Set.univ) Lru.Price.optimalConstant ∧ Lru.Price.optimalConstant ∈ Set.Icc 1 6
+@Lru.Price.necessary_conditions : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ} {k : ℕ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ (hk : 0 < k) (N : ℕ),
+        (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p N (Lru.Price.OPT hk) < Lru.Price.avg p N (Lru.Price.LRU k) →
+          let h := Lru.Price.subsetEntropy p k;
+          3 ≤ k ∧
+            k < Fintype.card I ∧
+              2 / 3 < h ∧
+                1 + h < ↑k ∧
+                  ∀ (S : Finset I),
+                    Sᶜ.card + 1 = k →
+                      h < (2 + h) * (Lru.Price.Split.mass p S * Lru.Price.Split.factor p S) ∧
+                        (h ≤ 1 → h < (2 + h) * (Lru.Price.Split.mass p S * Lru.Price.Split.weights p S))
 @Lru.Price.ordinary_best : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
   (∀ (i : I), 0 < p i) →
     ∑ i, p i = 1 →

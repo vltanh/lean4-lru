@@ -1,39 +1,42 @@
-# How much memory does optimal paging need?
+# Learning and prediction in demand paging
 
-[Read the AMS manuscript](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Lean proofs](Lru.lean) · [Verification map](VERIFICATION.md) · [Numerical checks](checks/results.txt) · [Synthetic counts](experiments/simulation.csv) · [Production benchmark](experiments/production) · [LRU entropy proof](ENTROPY.md)
+[Read the paper](paper/main.pdf) · [AMS source](paper/main.tex) · [Lean 4](Lru.lean) · [Proof coverage](VERIFICATION.md) · [Checked statements](checks/axioms.txt) · [Numerical checks](checks/results.txt) · [Production traces](experiments/production)
 
-A cache with three slots can match a manager who already knows which pages are popular using a control variable with four possible settings. Three settings cannot always do this, even with randomized decisions. The rule observes the unordered resident set and request number separately. It learns over time from independent requests with a fixed distribution.
+How much does a cache lose by seeing only the past? For independent requests from a fixed finite distribution, **full-history LRU-K incurs at most twice the expected misses of ordinary LRU** at equal capacity. The comparison holds from empty caches for every run length. Both policies have worst-case loss linear in one plus subset entropy against a cache that knows the future.
 
-## Main results
+Let $m$ be the number of page slots and $K$ the number of request times kept per page, including evicted pages. The cache admits every missed page. It evicts the resident with the oldest $K$th most recent request. Pages with incomplete histories lose first, by fewest requests and then earliest first request. Theorem 1.1 depends on that tie rule.
 
-| Question | Result | Manuscript |
+Write $L_K$ for the expected misses of LRU-K and $O_N$ for those of an optimal offline cache on the same $N$ requests. Let $h$ be the maximum Shannon entropy in bits after restricting and renormalizing the probabilities to any group of at most $m$ pages.
+
+$$
+L_K\le 2 L_1\le 12(1+h)O_N .
+$$
+
+For ordinary LRU, the coefficient of $1+h$ is at most 6, and the optimal universal coefficient belongs to $[1,6]$. It is exactly 1 on the class $m\le 2$ or $h\le 2/3$. For any $K$, the uniform law on $m+1$ pages shows why linear growth is necessary. The factor two is sharp for converting a freely chosen ranked prediction set to a demand cache. Its sharpness relative to ordinary LRU remains open.
+
+## Results by benchmark
+
+| Question | Result | Paper |
 | --- | --- | --- |
-| How many control states are necessary? | Exactly $m+1$ for $m\ge 2$ slots with a larger catalogue. One rule covers unknown finite and countable catalogues. | Theorem 1.2 and Corollary 3.3 |
-| Can LRU-2 minimize the next miss probability after every observed history? | An eight-request example gives 8/25 for LRU-2 versus 7/25 for a feasible competitor. It recurs after warm-up. | Proposition 5.1 |
-| Can the last K timestamps of each page recover the entire LRU-K cache? | For any deterministic tie rule at infinite age and more pages than slots, exactly for K = 1 or at most two slots. | Proposition 5.2 |
-| How long should the history be? | Against an optimal online cache with one fewer slot, the worst ratio is bounded exactly when K grows at least logarithmically in capacity. The paper gives the asymptotic constants. | Theorem 1.3 and Corollary 6.1 |
-| Can a smaller cache do much better from empty? | On the specified workload the ratio of expected misses exceeds 2.04 for every horizon of at least 100 million requests and 2.635 in the limit. | Theorem 8.2 |
-| How does ordinary LRU compare with full foresight? | At most $6(1+h)$ times the expected misses for every horizon, and at most $1+h$ times when $k\le 2$ or $h\le 2/3$ bit. | Theorem 1.4 |
+| Can LRU-2 minimize next-request misses after every visible history? | Eight requests give a conditional miss probability of $8/25$ against $7/25$ for a legal alternative. This example does not order their average costs. | Proposition 5.1 |
+| Do the recorded timestamps reveal the full resident set? | For more pages than slots, exactly when $K=1$ or $m\le 2$. | Proposition 5.3 |
+| What is the cost of serving predicted pages? | At most two cache misses per prediction miss in aggregate, on every word. | Lemma 6.1, Proposition 6.4 |
+| How many control states let a cache learn the optimal online rate? | Exactly $m+1$ for $2\le m<n$, given the request number and unordered resident set. The learner also handles unknown countable catalogues. | Theorem 1.2, Corollary 3.3 |
+| How long a history keeps the worst long-run loss bounded against the online optimum with one fewer slot? | Exactly $K=\Omega(\log m)$. For fixed $K$ the loss is asymptotic to $\alpha_K\log m$. | Theorem 1.3, Corollary 7.1 |
+| Can a smaller cache win from empty? | On a specified two-level law, the expected miss ratio of LRU-2 to timeout exceeds 2.04 after 100 million requests and at every longer horizon. The limiting ratio exceeds 2.635. | Theorem 9.2 |
+| What does full foresight buy at the same capacity? | A sharp order bound in subset entropy for ordinary LRU and every full-history LRU-K, with explicit finite-horizon constants. | Theorems 1.1 and 1.4 |
 
-Here $h$ is the largest Shannon entropy in bits of a group of at most $k$ pages after normalizing their probabilities. Both caches have $k$ slots. The [best universal coefficient](Lru/Constant.lean) multiplying $1+h$ is **between 1 and 6**. The exact value for unrestricted entropy remains open. It is **1** on the class $k\le 2$ or $h\le 2/3$. For [two slots](Lru/TwoSlots.lean) one can use the stronger factor $2-Q^2$, where $Q=\sum_i p_i^2$ is the probability that two independent requests agree. This refers to ordinary LRU with capacity two. LRU-2 is a separate policy that keeps two timestamps per page.
+The counterexample addresses the sentence after Theorem 3.4 of [O’Neil, O’Neil and Weikum](https://doi.org/10.1145/300515.300518). Their restricted comparison with one fewer slot survives for competitors whose entire resident set is determined by the visible history. The ordinary LRU bound answers the first question in Section 6 of [Kumar, Levin, Naor and Panigrahi](https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2).
 
-## What Lean verifies
+## Verification
 
-Lean checks the exact three-page counterexample, unbounded conditional loss on three pages, and the full reconstruction classification. It also proves an explicit lower bound from an empty cache for every randomized controller within the full-state budget. The bound is positive at every horizon of at least $m+2$ requests. It counts all ordered distinct prefixes and all possible outside requests.
+Lean checks the [ordinary LRU bounds](Lru/OrdinaryLRU.lean), the [three-page example](Lru/Counterexample.lean) and [amplification](Lru/Amplification.lean), [reconstruction](Lru/Reconstruction.lean) and the [finite memory lower bound](Lru/Filling.lean). The [ordinary LRU proof guide](ENTROPY.md) explains the finite argument.
 
-Lean proves [Theorem 1.4 including sharp order](ENTROPY.md) for every finite i.i.d. distribution, positive capacity and horizon including zero, with both caches starting empty. The [combined theorem](Lru/Constant.lean) bounds the expected misses of LRU by the smallest of three factors times the expected offline optimum. The factors are [the capacity $k$](Lru/Deterministic.lean), [$6(1+h)$](Lru/Six.lean) and [$16+\tfrac72 h\ln 2$](Lru/Leading.lean). At ten bits the bound drops from 54.59 to 40.26 after rounding. The offline cache may choose any legal eviction path using full foresight.
+The LRU-K comparison has **partial formal coverage**. Lean proves the [deterministic comparison on the actual cache](Lru/Rank.lean) and [posterior score ordering](Lru/Posterior.lean). The likelihood interpretation, averaging and relabeling steps remain paper proofs. The [verification map](VERIFICATION.md) also lists what remains informal for the learning upper bound, history-length asymptotics and timeout comparison.
 
-The [low-entropy proof](Lru/TwoThirds.lean) counts changes among requests to the less popular pages and bounds their combined mass using groups of three. The [band bound](Lru/Width.lean) uses only the most popular pages. The [lower example](Lru/Sharp.lean) gives a matching dependence on entropy for $k+1$ equally likely pages.
+## Synthetic experiment
 
-The learning upper bound, history-length asymptotics and timeout comparison have partial formal proofs. The [verification map](VERIFICATION.md) lists the precise hypotheses, remaining arguments and the correction to the warm-history proof.
-
-## Scope
-
-Demand paging requires admission on every miss and keeps the resident set unchanged on hits. The minimum-state learner counts all persistent information beyond the request number and unordered set. A time-homogeneous finite controller with no clock cannot be universally optimal. Convergence can be slow.
-
-The counterexample addresses the sentence after Theorem 3.4 in [O’Neil, O’Neil and Weikum (1999)](https://doi.org/10.1145/300515.300518). The one-fewer-slot guarantee in their Theorem 3.9 survives for competitors whose entire set can be recovered from the censored history. The long-run separation allows a controller to use cache membership. The offline result addresses the first question in Section 6 of [Kumar, Levin, Naor and Panigrahi (2026)](https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2).
-
-The finite comparison uses 4,096 pages of probability 5/20,512 and 32 pages of probability 1/20,512. LRU-2 has 4,098 slots. The timeout policy has 4,096 core slots and one spare, with a timeout of 102,560 requests. It is a separate algorithm from the minimum-state learner. Measured pooled ratios were 2.01 over the shorter windows and 2.30 over three runs of 100 million requests from empty. The mathematical bounds compare expectations. The simulation uses synthetic independent draws.
+The [six simulations](experiments/simulation.csv) use 4,096 pages of probability $5/20512$ each and 32 pages of probability $1/20512$ each. LRU-2 has 4,098 slots. The timeout policy has 4,096 core slots and one spare, with a timeout of 102,560 requests. This is a separate algorithm from the minimum-state learner. The pooled LRU-2 to timeout ratios were 2.01 in the shorter windows and 2.30 across three cold-start runs of 100 million requests. The mathematical guarantees concern expectations.
 
 ## Production traces
 
@@ -58,7 +61,6 @@ The formal target builds all modules and runs the [axiom audit](checks/Audit.lea
 
 ```sh
 make check
-python3 checks/returns.py
 make reproduce
 make production-test
 make production
@@ -67,6 +69,7 @@ make paper
 
 - `make check` uses Python 3.10 or later and the standard library. Leave assertions enabled. [learner.py](checks/learner.py) implements both clocks and the control encoding. [verify.py](checks/verify.py) checks the posterior by exhaustive enumeration, tests reconstruction and evaluates the timeout estimates. [rank.py](checks/rank.py) encloses the rank integral using rational arithmetic and outward rounding. [independent.py](checks/independent.py) recomputes the short examples and the rank bound with a separate implementation. Decimal output is for readability.
 - [returns.py](checks/returns.py) compares chronological LRU with dynamic programming over all legal offline cache sets for every four-page word of length zero through eight and capacities two and three. It also checks five distributions using exact integer weights.
+- [transfer.py](checks/transfer.py) checks the prediction comparison and weighted costs across 475,290 combinations of words, capacities and history lengths. [tables.py](checks/tables.py) reads the 21 intervals in Appendix A directly from the manuscript and checks them with exact fractions. [paper.py](checks/paper.py) checks the two experiment tables against the archived results. All three run as part of `make check`.
 - `make reproduce` compiles [simulate.cpp](experiments/simulate.cpp) with C++17, runs the six rows and compares the output to the CSV. The executable takes the seed, warm-up length and measured length as positional arguments. Counts were generated with GCC 14.2 and libstdc++. Implementations of `std::uniform_int_distribution` can differ between libraries. The same seeds are reused across windows.
 - `make production-test` checks the production implementations and validates the committed CSVs offline. `make production` also downloads the five compressed traces, verifies SHA-256, reruns every comparison and checks both result files byte for byte. It requires bzip2. See the [benchmark instructions](experiments/production).
 - `make paper` compiles the manuscript with Tectonic. The source uses the AMS `amsart` class. A standard TeX installation with the required packages can also build it with two passes of pdfLaTeX from the paper directory.

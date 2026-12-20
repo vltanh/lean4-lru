@@ -69,6 +69,23 @@ run_cmd do
 #print axioms Lru.Price.uniform_width
 #print axioms Lru.Price.ordinary_sharp
 #print axioms Lru.Price.uniform_entropy
+#print axioms Lru.Price.ordinary_entropy
+#print axioms Lru.Price.uniform_comparison
+#print axioms Lru.Price.entropy_coefficients
+#print axioms Lru.Price.necessary_conditions
+#print axioms Lru.Rank.rank_comparison
+#print axioms Lru.Rank.twice
+#print axioms Lru.Posterior.set_score
+
+#check @Lru.Rank.rank_comparison
+#check @Lru.Rank.twice
+#check @Lru.Posterior.set_score
+#check @Lru.Price.ordinary_entropy
+#print Lru.Price.entropyFactor
+#print Lru.Price.generalFactor
+#check @Lru.Price.uniform_comparison
+#check Lru.Price.entropy_coefficients
+#check @Lru.Price.necessary_conditions
 #check @Lru.Price.ordinary_best
 #check @Lru.Price.ordinary_six
 #check @Lru.Price.ordinary_leading

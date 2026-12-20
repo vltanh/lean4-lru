@@ -9,6 +9,10 @@ check:
 	$(PYTHON) checks/verify.py
 	$(PYTHON) checks/rank.py
 	$(PYTHON) checks/independent.py
+	$(PYTHON) checks/returns.py
+	$(PYTHON) checks/transfer.py
+	$(PYTHON) checks/tables.py
+	$(PYTHON) checks/paper.py
 
 formal:
 	lake build

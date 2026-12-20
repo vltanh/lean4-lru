@@ -2,6 +2,8 @@
 
 Imagine giving the competing cache a copy of the entire future request sequence. How many extra misses can ordinary least recently used replacement incur? For independent requests, the worst possible factor grows in proportion to one plus the largest entropy of any group of at most $k$ pages, after renormalizing the probabilities in the group. The proof works even for a short run starting with two empty caches.
 
+This guide uses the Lean capacity variable $k$, written $m$ in the [paper](paper/main.pdf). The capital $K$ in LRU-K is the history length. See the [verification map](VERIFICATION.md) for the separate comparison with full-history LRU-K.
+
 ## Checked statements
 
 See the [Lean signatures and axiom report](checks/axioms.txt). All names here are in the namespace `Lru.Price`. Fix a finite catalogue $I$, probabilities $p_i>0$ summing to one, capacity $k\ge1$ and any horizon $N\ge0$. Use the support as the catalogue. Define
@@ -11,7 +13,7 @@ h=\max_{S\subseteq I,\ 1\le |S|\le k}
   \sum_{i\in S}\frac{p_i}{p(S)}\log_2\frac{p(S)}{p_i}.
 $$
 
-Write $L$ and $O$ for the expected miss counts of LRU and the optimal offline policy on the same number of independent requests. Both start empty with $k$ slots. The new **unconditional** bounds are
+Write $L$ and $O$ for the expected miss counts of LRU and the optimal offline policy on the same number of independent requests. Both start empty with $k$ slots. The **unconditional** bounds are
 
 $$
 L\le \min\{k,\ 6(1+h),\ 16+\tfrac72 h\ln 2\}\,O.
@@ -23,10 +25,12 @@ $$
 (k\le 2\ \text{or}\ h\le\tfrac23)\ \Longrightarrow\ L\le(1+h)O.
 $$
 
-The universal coefficient drops from 8 to 6. The last term improves on $6(1+h)$ above $10/(6-\tfrac72\ln 2)$ bits. At ten bits the earlier bound was $13+60\ln 2\approx54.59$ and the new one is $16+35\ln 2\approx40.26$. These are guarantees on expected counts. They require no division by a possibly zero miss count.
+The last term improves on $6(1+h)$ above $10/(6-\tfrac72\ln 2)$ bits. At ten bits the last term is $16+35\ln 2\approx40.26$. These are guarantees on expected counts. They require no division by a possibly zero miss count.
 
 | Statement | Lean entry point |
 | --- | --- |
+| Theorem 1.4 including all cases | [ordinary_entropy](Lru/OrdinaryLRU.lean) |
+| Uniform example, optimality and violation tests | [uniform_comparison, entropy_coefficients, necessary_conditions](Lru/OrdinaryLRU.lean) |
 | Minimum of all three general factors | [ordinary_best](Lru/Constant.lean) |
 | Capacity bound $k$ | [det_path, det_bound](Lru/Deterministic.lean) |
 | General factor $6(1+h)$ | [ordinary_six](Lru/Six.lean) |
@@ -43,7 +47,7 @@ The universal coefficient drops from 8 to 6. The last term improves on $6(1+h)$ 
 
 [Stream](Lru/Stream.lean) averages over words by the finite product law, with the latest request on the left. Ordinary LRU uses the distinct reuse distance definition. The first occurrence of each page misses. Every repeat misses exactly when at least $k$ distinct other pages have appeared since its previous use. Those pages occupy the $k$ most recent distinct positions before the request. [Offline](Lru/Offline.lean) defines legal demand-paging runs by induction from empty. Hits preserve the set. Misses insert the page and evict exactly one old resident if full. OPT is the least miss count among all such runs on each realized word, with eviction choices allowed to depend on the future.
 
-The [paper](paper/main.pdf) gives full proofs in Sections 9.3 through 9.5. The formalization uses finite product expectations. There are no stationary, moment or cost-comparison premises.
+The [paper](paper/main.pdf) gives full proofs in Section 10 and Appendix A. The formalization uses finite product expectations. There are no stationary, moment or cost-comparison premises.
 
 ## Two slots at every entropy
 
@@ -53,7 +57,7 @@ $$
 L\le(2-Q^2)O\le(1+h)O.
 $$
 
-[Returns](Lru/Returns.lean) identifies patterns that force the deterministic bound $L\le 2O$ to have slack. In chronological order, a pattern $b,a,b,c,b$ on three different labels earns a point at the miss on $c$, even if the middle $b$ repeats. Section 9.5 spells out the boundary cases. For every word, LRU misses plus points are at most twice the cost of every legal offline run. The proof keeps track of one pending point and accounts for overlaps.
+[Returns](Lru/Returns.lean) identifies patterns that force the deterministic bound $L\le 2O$ to have slack. In chronological order, a pattern $b,a,b,c,b$ on three different labels earns a point at the miss on $c$, even if the middle $b$ repeats. Section 10.4 spells out the boundary cases. For every word, LRU misses plus points are at most twice the cost of every legal offline run. The proof keeps track of one pending point and accounts for overlaps.
 
 [ReturnRate](Lru/ReturnRate.lean) conditions on the request just before a miss candidate and bounds the point probability on a finite history. [TwoSlots](Lru/TwoSlots.lean) proves that the expected number of points is at least $Q^2 L/(2-Q^2)$. [Collision](Lru/Collision.lean) shows that $1-Q^2\le h$ for all $k\ge2$ by a binary entropy inequality and a geometric sum. The [independent replay](checks/returns.py) checks both the pathwise inequality and the expected cost comparison on small catalogues.
 
@@ -175,14 +179,10 @@ For $k\ge4$, [Crowding](Lru/Crowding.lean) limits how many pages can have simila
 
 **Smaller slope at high entropy.** Let $v=\min_{i\in H}p_i\theta$. For $0<u\le v$, [Elastic](Lru/Elastic.lean) uses a block of length $(1+d)\theta$ with $d>0$. The missing head count falls to at most $e^{-ud}F$ while the distinct tail count is at least $F$. Thus one can use any $m\ge(1+d)/(1-e^{-ud})$. [Leading](Lru/Leading.lean) bounds $mA(x)$ on fourteen intervals of $v$, starting with $m=2$ for $v\le3$ and ending with $m=7/6$ for $v\ge34.2$. This gives $T=16+7a/2$. Both tables in the paper use exact rational inequalities proved for whole intervals in Lean.
 
-The earlier bounds [ordinary_eight](Lru/Direct.lean) and [ordinary_affine](Lru/Affine.lean) remain available.
-
-### 5. Sharp order and the earlier band proof
+### 5. Sharp order and the band bound
 
 [Phases](Lru/Phases.lean) starts a new phase whenever the next request would introduce a $(k+1)$st distinct page. The new phase starts with that request. For every page $e$ outside the current phase, there exists a legal run with misses plus the indicator that $e$ is resident bounded by the number of residents plus the number of resets. Thus OPT pays at most $k$ plus the reset count.
 
 [Uniform](Lru/Uniform.lean) uses the potential $\ln((k+1)/(k+1-r))$ for $r$ distinct pages in the phase, plus $\ln k$ for every reset. Its conditional expected increase is at most $2/(k+1)$, while LRU misses with probability at least $1/(k+1)$ on each request. Therefore $(\ln k)\mathbb E\,\mathrm{OPT}\le k\ln k+2N/(k+1)$. For $k\ge2$ and $N\ge(k+1)k^2$ this gives $(1+h)O\le12L$ with $h=\log_2 k$. [Sharp](Lru/Sharp.lean) then converts natural logarithms into bits.
 
-[Width](Lru/Width.lean) also proves $L\le2233(1+\ln B)O\le4466(1+h)O$, where $B$ is the largest number of head probabilities in a factor-two band $[u,2u)$. The old coefficient 2,641 in [ordinary_lru](Lru/Ordinary.lean) remains available for compatibility. The new proof avoids the factor-two time decomposition in that argument.
-
-Run `make formal` at the repository root to rebuild the proofs and audit the transitive axiom dependencies.
+[Width](Lru/Width.lean) also proves $L\le2233(1+\ln B)O\le4466(1+h)O$, where $B$ is the largest number of head probabilities in a factor-two band $[u,2u)$.
