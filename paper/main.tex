@@ -52,8 +52,11 @@ as $K$ varies. In a concrete example with two popularity levels, LRU-2
 has more than twice as many expected misses as a simple cache with one
 fewer slot, for every run of at least 100 million requests from empty.
 For ordinary LRU we answer the subset-entropy question of
-Kumar, Levin, Naor and Panigrahi, obtaining a sharp linear dependence
-against an opponent who sees all future requests.
+Kumar, Levin, Naor and Panigrahi. If the largest entropy of a group
+of pages that fits in the cache is $h$ bits, the expected number of
+misses is at most $8(1+h)$ times that of a cache that sees the future.
+For $h\le 1/2$ the factor drops to $1+h$. Both bounds hold from the
+first request on a finite catalogue.
 \end{abstract}
 \maketitle
 \section{Introduction}
@@ -201,9 +204,20 @@ For every horizon $N$ and every i.i.d. law, from empty caches,
               \le C'(1+\HH)\,\E\opt_k(N)
 \]
 with universal constants. Both dependences are sharp in order in the
-worst case.
+worst case. In the finite demand model one also has
+\[
+ \E\LR_k(N)\le \min\{8(1+\HH),\,13+6(\log 2)\HH\}\,\E\opt_k(N).
+\]
+If $\HH\le 1/2$, then $\E\LR_k(N)\le(1+\HH)\,\E\opt_k(N)$.
+The coefficient of $1+\HH$ on this restricted class is best possible.
 \end{theorem}
 Here $\opt$ is the minimum number of misses with full foresight.
+For example, if every group that fits has entropy at most half a bit,
+ordinary LRU incurs at most $50\%$ more expected misses than this
+opponent, including on short runs. A single slot and a single request
+force coefficient one, since $\HH=0$ and both caches miss once.
+For the unrestricted class our interval for the best coefficient is
+$[1,8]$.
 Theorem~\ref{entropy} answers the first question in
 \cite[Section 6]{kl}. The additive one covers arbitrarily small
 entropy. The proof in Section~\ref{entropyproof} uses the frequencies
@@ -1357,7 +1371,7 @@ $O(b(1-e^{-x})/\theta)$. The case $x>4$ requires a bound on unusually
 small $S$.
 
 \subsection{Finishing the comparison}
-\begin{proof}[Proof of Theorem~\ref{entropy}]
+\begin{proof}[Proof of the order bounds in Theorem~\ref{entropy}]
 Suppose $x>4$. If $S<\theta/2$, then the number $V$ of head ages
 exceeding $\theta/2$ is at most the number of tail pages introduced.
 Each such tail page has mass at least $q$, so their number is at most
@@ -1404,51 +1418,245 @@ stopping time. The resulting harmonic gap is classical \cite{fiat}.
 Thus the dependence on $1+\HH$ is tight in order in the worst case.
 If the entire universe fits, both policies pay only compulsory misses.
 
-\sub{A finite proof in Lean}
-An independent argument verifies Theorem~\ref{entropy} in Lean~4 for
-the finite demand model of the introduction. It gives the explicit
-bounds
-\[
- \E\LR_k(N)\le 2233(1+\log B)\,\E\opt_k(N)
-       \le 4466(1+\HH)\,\E\opt_k(N),
-\]
-and the direct estimate $\E\LR_k(N)\le2641(1+\HH)\,\E\opt_k(N)$.
-For the uniform law on $k+1$ pages, $k\ge2$ and $N\ge(k+1)k^2$, it
-also gives $(1+\HH)\E\opt_k(N)\le12\,\E\LR_k(N)$. The constants in
-the upper estimates are conservative.
+\subsection{Explicit constants at every horizon}
+We give a second proof, formalized in Lean~4. Put $a=(\log 2)\HH$.
+The basic device is to bound the change in the repeat miss probability
+when one more tail page is counted. All expectations of cache costs
+use exactly $N$ requests. The continuous parameter below only
+interpolates functions of finite sets.
 
-Here is the main difference in the proof. On sets of labels let
-$Pf(S)=\sum_i p_i f(S\cup\{i\})$ and $V_m f=\sum_{r=0}^{m-1}P^rf$.
-Write $H$ for the $k$ most probable labels and $U$ for $H$ together
-with an initial segment of the tail in decreasing probability order.
-Put
+\sub{Charging the offline policy}
+Write $J_d$ for the expected distinct count in $d$ draws. For $d\ge1$,
+\[
+ N(J_d-k)\le d\,\E\opt_k(N).
+\]
+For $N\le d$, this follows from concavity of
+$J_d=\sum_i(1-(1-p_i)^d)$ and compulsory misses. For $N>d$, remove
+the last $d$ requests, charge $J_d-k$ there and apply induction to
+the prefix. This holds even if the choice of evictions in the prefix
+uses the remaining requests. For $t=d+r$, $0\le r<1$, the interpolation
+$(1-r)J_d+rJ_{d+1}$ dominates $f(t)$ since
+$(1-p_i)^d(1-rp_i)\le e^{-p_i t}$. Including the trivial inequality
+for $d=0$ gives
+\[
+ N(f(t)-k)\le t\,\E\opt_k(N),\qquad
+ NF\le 2\theta\,\E\opt_k(N).
+\]
+
+\sub{Counting repeat misses}
+On sets of labels let $P v(S)=\sum_i p_i v(S\cup\{i\})$ and
+$V_m v=\sum_{r=0}^{m-1}P^r v$. Write $H$ for the head and $U$ for
+$H$ together with an initial segment of the tail, in decreasing
+probability order. Put
 \[
  f_U(S)=\sum_{i\in H}p_i^2\ind\{i\notin S,\ |S\cap U|\ge k\}.
 \]
-When $U$ is the full catalogue, $V_m f_U(\varnothing)$ is exactly the
-probability that the next request repeats a head label and misses,
-given $m$ preceding independent requests. The two factors of $p_i$
-specify the two copies of the label. The intervening labels form $S$.
+For $U$ the full catalogue, $V_m f_U(\varnothing)$ is the probability
+that the next request repeats a head page and misses, given $m$
+preceding independent draws. The factors $p_i^2$ select the two copies
+of $i$. The intervening labels form $S$. Start at $f_H=0$ and let
+$g=f_{U\cup\{j\}}-f_U$ for the next page $j$, of probability $q$.
+Write $\rho(x)=1-e^{-x}$, $x=q\theta$ and $C=a+123/50$. We prove
+\begin{equation}\label{insertcharge}
+ \theta V_m g(\varnothing)\le C\min\{x,c(x)\},
+ \qquad c(x)=\rho(x)+(x-\rho(x))/x .
+\end{equation}
 
-Starting from $f_H=0$, take the increment $g$ in $f_U$ from adding
-one tail label. Let $E_t$ average over sets with independent inclusion
-probabilities $1-e^{-p_it}$. Differentiation gives
-$(E_tV_m g)'=E_t(P^m g-g)\ge-E_tg$. A telescoping estimate on intervals
-$[a,2a]$ now bounds the price of each insertion directly for every $m$.
-The offline cost is the minimum over legal eviction paths for the
-realized word. For sharpness, the proof counts resets of phases with
-at most $k$ distinct labels and uses the potential
-$\log((k+1)/(k+1-r))$ for a phase with $r$ distinct labels.
-The repository's \texttt{ENTROPY.md} gives the argument and links to
-the formal statements.
+Let $E_t$ average over sets $S$ with independent inclusion probabilities
+$\rho(p_i t)$. Differentiating the finite product gives
+$(E_t v)'=E_t(Pv-v)$. Thus $v(t)=E_t V_m g$ satisfies
+$v'\ge-E_tg$ and tends to zero since $g$ vanishes on the full set.
+Put $D(t)=\Prob_t(|S\cap U|\ge k)$ and let $w_i$ be the probability
+that adding $i$ changes this event from false to true. Then
+\[
+ D'=\sum_i p_iw_i,\quad G=\sum_{i\in H}p_i^2w_i,\quad
+ E_tg=\rho(qt)G,\quad
+ (e^{p_i t}-1)(w_i'+p_iw_i)\le D'.
+\]
+For the last inequality let $b$ indicate the event and set $L=P-1$,
+where $1$ denotes the identity operator. Addition of $i$ commutes with
+$L$. At a set missing $i$, the contribution of $i$ to $Lb(S)$ is
+$p_i(b(S\cup\{i\})-b(S))$. Hence $w_i'+p_i w_i$ is bounded by the
+expectation of $Lb(S\cup\{i\})$ restricted to $i\notin S$.
+Multiplication by the odds of presence turns this into the part
+of $D'$ with $i$ present.
+
+\sub{Using entropy at the boundary}
+For any set of at most $k$ labels of probabilities at most $u$, their
+total mass is at most $e^a u$. Indeed, the entropy in nats is at least
+the negative logarithm of the largest normalized probability. Put
+$z_i=(p_i t-a)_+$. Then $\sum_{i\in H:z_i\le v}z_i\le e^a v$ for $v>0$,
+since on this set $z_i\le p_i t\,v/(a+v)$. Integrating the cumulative
+sum against $e^{-v}$ gives $\sum_{i\in H}z_i e^{-z_i}\le e^a$.
+The formal proof uses finite summation by parts.
+
+Write $b_a(y)=z(1-e^{-z})$, $z=(y-a)_+$. For $y>0$,
+\[
+ y+b_a'(y)-b_a(y)\le a+73/50,\qquad
+ \frac{b_a(y)}{e^y-1}\le z e^{-z-a}.
+\]
+The first follows from $(2z-1)e^{-z}\le 2e^{-3/2}<23/50$.
+Consequently
+\[
+ K=CD-\sum_{i\in H}b_a(p_it)w_i,\qquad
+ K(0)=0,\quad K\le CD,\quad K'\ge tG.
+\]
+Indeed the derivative of the subtracted sum plus $tG$ is at most
+$(a+73/50)\sum_{i\in H}p_iw_i+D'\sum_{i\in H}z_i e^{-z_i-a}\le CD'$.
+
+\sub{The price of one insertion}
+Since $v'\ge-(\rho(qt)/t)K'$, bounding the multiplier by $q$
+gives $v(0)\le qC$. For a second bound, removing one seen label
+from a successful set leaves at least $k-1$ labels in $U$. By
+independence this implies
+\[
+ D(t)\sum_{i\in H}e^{-p_it}\le |U\setminus H|+1.
+\]
+Indeed for each $i$ test success after forcing $i$ present, multiply
+by its absence probability, and count missing head labels in the
+original set. For $0\le t\le\theta$ the sum on the left is at least
+$e^{q(\theta-t)}F$, while $(|U\setminus H|+1)\rho(x)\le F$.
+Thus $D(t)\le e^{qt}/(e^x-1)$ and $\int_0^\theta D(t)\,dt\le1/q$.
+The function $\rho(qt)/t=\int_0^q e^{-ut}\,du$ is decreasing and
+convex. Majorize it by the chord from $q$ to $\rho(x)/\theta$ on
+$[0,\theta]$ and then by the latter constant. Integration by parts
+using $K\le CD$ gives
+\[
+ v(0)\le C\left(\frac{\rho(x)}{\theta}+
+ \frac{q-\rho(x)/\theta}{q\theta}\right),
+\]
+which proves \eqref{insertcharge}.
+
+\sub{Summation and constants}
+For each tail label let $x=p_j\theta$ and
+$A(x)=x+C\min\{x,c(x)\}$. The term $x$ pays for all requests to
+that label. Summing \eqref{insertcharge} and charging first misses
+to OPT gives the factor
+\[
+ 1+\frac{2}{F}\sum_{j\notin H} A(p_j\theta).
+\]
+We give details of the scalar bounds to specify the constants.
+For $0<u\le\min_{i\in H}p_i\theta$, the same cumulative mass argument,
+now integrated from $u$ to infinity, gives
+\[
+ \rho(x)\le F\le u^{-1}\sum_{i\in H}x_i e^{-x_i}
+ \le e^{a-u}(1+1/u).
+\]
+Taking $u=x$ implies $x\le a+27/25$, since
+$e^{27/25}>2+25/27$. From $e^x\ge1+x+x^2/2$ and $C\ge2$ one obtains
+$x+C c(x)\le(x+2C)\rho(x)\le(6+3a)\rho(x)$.
+This gives the factor $13+6a$.
+
+For the other bound write $h=\HH$ and assume $k\ge2$, since for one
+slot the policies agree. Set $u=\min_{i\in H}x_i$ and $r=x/u$.
+The entropy of the pair attaining this ratio gives
+\[
+ a\ge\log(1+r)+\frac{r}{1+r}\log(1/r)
+ \ge r\bigl(\log 2+\tfrac12\log(1/r)\bigr).
+\]
+Hence $r\le h$. We claim $x\le d h$ for $d=3/2$, and also for
+$d=7/5$ if $h\le3/4$. Otherwise $u>d$. When $h\le1$, the pair
+bound yields $u>d+\log(1/r)$ since $d\ge2\log 2$. Then
+$e^{a-u}\le b h e^{-d}$ with $b=2$ or $7/4$ respectively, by
+$2^h\le1+h$. For $h>1$ one has $u\ge x>dh$, giving
+$e^{a-u}\le2e^{-d}$. In both cases $1+b(1+1/d)\le e^d$, whence
+$\rho(x)\le\min(h,1)\rho(d)\le\rho(dh)$, a contradiction.
+
+Finally $x/\rho(x)\le1+x/2+x^2/12$, by differentiating
+$(12-6x+x^2)e^x-12-6x-x^2$ three times. Thus
+$c(x)/\rho(x)\le3/2+x/12$. For $h\le3/4$, bound the minimum by $x$,
+use $x\le7h/5$ and $x/\rho(x)\le1+0.59x$. For $3/4\le h\le3$ use
+both polynomial bounds at $x=3h/2$ and $C\le2.46+0.7h$.
+The resulting quadratic is convex, so comparison with $7/2+4h$
+reduces to the endpoints. For $h>3$ use $x/\rho(x)\le1+x$ and
+$c(x)/\rho(x)\le2$. All three cases give $A(x)\le(7/2+4h)\rho(x)$,
+as needed.
+
+\subsection{Coefficient one at low entropy}
+We now give an independent comparison which becomes tight for widely
+separated probabilities. Choose any $k-1$ pages as the fast set $A$
+and call its nonempty complement $S$ the slow set. Write
+\[
+ M=\sum_{y\in S}p_y,\quad
+ R=M^{-1}\sum_{y\in S}p_y(M-p_y),\qquad
+ s=M\sum_{i\in A}1/p_i .
+\]
+Let $B_N$ count the distinct fast pages requested plus the number
+of runs of equal labels after deleting fast requests from the word.
+For every $N$,
+\begin{equation}\label{eq:split}
+ \E\LR_k(N)\le(1+s)\E B_N,\qquad
+ \E\opt_k(N)\ge(1-s)\E B_N .
+\end{equation}
+In particular, $s(2+h)\le h$ suffices for the factor $1+h$.
+
+\begin{proof}
+At each step the expected increase in the slow run count is at least
+$R$. Indeed, the probability that the last slow request is $y$ is at
+most $p_y/M$. A repeated slow label within a run hits in LRU, since
+at most $k-1$ other labels intervene. A repeat miss on a fast page $i$
+requires two distinct slow labels since the last $i$. Reading backwards
+in the preceding word, the probability of encountering a particular
+slow label $y$ first among $S\cup\{i\}$ is at most $p_y/p_i$.
+The probability of then seeing a different slow label before $i$ is
+at most $(M-p_y)/p_i$. These bounds follow by summing finite geometric
+series and hold for any remaining length. Multiplying by $p_i$ and
+summing gives at most $Rs$ extra misses per step. This proves the
+first inequality.
+
+For the second inequality, consider a change of slow label from $x$ to
+$y$ that hits in a legal offline run. Both $x$ and $y$ were resident
+just after the request to $x$, since no intervening request could have
+loaded $y$. Some fast page $i$ was then absent. If all fast pages
+occurred before $x$ and all occur between $x$ and $y$, the first
+subsequent request to this $i$ incurs a repeat miss. Charge the saved
+slow miss to it. These intervening intervals are disjoint, and first
+fast misses have already been counted in $B_N$.
+
+There are two exceptions. For a fast $i$ missing between $x$ and $y$,
+the preceding slow page belongs to $S\setminus\{y\}$ and appears before
+$i$ when reading backwards. As above this costs at most
+$\sum_{i\in A}\sum_{y\in S}p_y(M-p_y)/p_i=Rs$ per step.
+For the other exception let $b_{i,m}$ be the probability that among
+$m$ draws there is a last slow request and $i$ never occurred strictly
+before it. Put $c_{i,m}=(1-p_i)^m$. Then
+\[
+ b_{i,0}=0,\qquad b_{i,m+1}=(1-M)b_{i,m}+Mc_{i,m}.
+\]
+The expected total of these exceptions is bounded by
+$\sum_{i\in A}\sum_{m<N}Mb_{i,m}\le
+\sum_{i\in A}\sum_{m<N}Mc_{i,m}$ by telescoping. Since $M\le s p_i$,
+this costs at most $s$ times the expected number of distinct fast
+pages. Together the exceptions cost at most $s\E B_N$, proving
+\eqref{eq:split}.
+\end{proof}
+
+For $k\ge2$ and $h=\HH\le1/2$, every pair with probabilities in ratio
+$r\le1$ satisfies $r\le h/4$. In fact
+$\log(1+r)+r\log(1/r)/(1+r)$ increases on $(0,1]$ and at $1/8$
+exceeds $(\log 2)/2$, since $(9/8)^6>2$. Thus $r<1/8$. Concavity
+gives $\log(1+r)\ge8r\log(9/8)>(4r/3)\log 2$, while the second
+term is at least $(8r/3)\log 2$. Take $A$ to be the most probable
+$k-1$ pages. If $v$ is the largest slow probability and $d=h/4$,
+summing geometric series in opposite orders gives
+\[
+ M\le\frac{v}{1-d},\qquad
+ \sum_{i\in A}1/p_i\le\frac{d}{v(1-d)},\qquad
+ (2+h)s\le\frac{(2+h)d}{(1-d)^2}\le h .
+\]
+This proves the last assertion of Theorem~\ref{entropy}, including
+the empty start. For $k=1$ or a catalogue that fits, equality of the
+two costs suffices. The one-request example from the introduction
+proves optimality across the whole low-entropy class.
+
+\sub{Formal checks}
+The Lean development also gives $2233(1+\log B)$ for the band bound.
+For $k+1$ uniform pages, $k\ge2$ and $N\ge(k+1)k^2$, it proves
+$(1+\HH)\E\opt_k(N)\le12\,\E\LR_k(N)$ by counting resets of phases
+with at most $k$ distinct labels. The file \texttt{ENTROPY.md} links
+the statements to their proofs.
 
 \section{Scope and remaining questions}
-Three kinds of information appear in the results. A clock can schedule
-a statistical test without storing its length. The identity of a resident
-page can carry evidence that no longer appears among its latest requests.
-Foresight can save misses even if all pages are equally likely. Comparing
-their values requires specifying which information the competitor sees.
-
 \sub{Time to learn}
 The state threshold leaves a finite-horizon problem. For fixed $m,n$,
 how small can the worst expected excess cost over the known-law policy
@@ -1464,28 +1672,22 @@ history. An average over histories can reverse a conditional comparison.
 It remains to determine the best same-capacity average performance
 when the entire resident set must be recoverable from the censored
 history. Theorems~\ref{threshold} and~\ref{sharp} allow controllers
-that consult their resident set. For ordinary LRU the order of the
-dependence in Theorem~\ref{entropy} is tight, but the best universal
-constant and the extremal distributions remain to be found.
+that consult their resident set. For ordinary LRU, does
+$\E\LR_k(N)\le(1+\HH)\E\opt_k(N)$ always hold? A counterexample must
+have $\HH>1/2$, at least two slots, more pages than slots, and
+$s>\HH/(2+\HH)$ for the split in \eqref{eq:split}.
 
 \sub{Reproducibility and proof status}
-The repository contains the finite and countable catalogue learners,
-two independent numerical checks of the rank bound, and a simulator
-with the per-seed counts. The Lean~4 development proves the three-page
-conditional comparison, its unbounded amplification, and the complete
-reconstruction classification for the stated demand model. It also
-proves the finite-horizon memory lower bound from empty in
-\eqref{eq:empty}, in the equivalent form obtained by multiplying
-by $LT$, and the full ordinary LRU entropy bound and its sharp order
-in the finite demand model. It checks the control encoding, the drift
-and convergence calculations under explicit transition hypotheses,
-and several inequalities in the history-length and timeout arguments.
-The learner upper bound, the history-length asymptotics and the
-two-level timeout comparison remain partially formalized.
-The repository lists the hypotheses for each checked result.
+The repository contains both learners, independent numerical checks and
+the simulation counts. Lean~4 verifies the three-page counterexample
+and amplification, reconstruction classification, finite-horizon memory
+lower bound \eqref{eq:empty} after multiplication by $LT$, and all
+parts of Theorem~\ref{entropy} in the finite demand model. It partially
+checks the learning upper bound, history-length asymptotics and timeout
+comparison. The verification guide specifies the remaining hypotheses.
 
 \begin{thebibliography}{99}
-\small
+\linespread{1.00}\small
 \bibitem{adu} A. V. Aho, P. J. Denning and J. D. Ullman,
 \href{https://doi.org/10.1145/321623.321632}{Principles of optimal page replacement},
 J. ACM \textbf{18} (1971), 80--93.

@@ -1,0 +1,60 @@
+import Lru.Sparse
+namespace Lru.Price
+noncomputable section
+open Finset Real Filter Topology
+variable {I : Type} [DecidableEq I] [Fintype I]
+
+
+/-- All constants valid simultaneously for the entropy values in a given set. -/
+def valid (E : Set ℝ) : Set ℝ := {C | ∀ (J : Type) [DecidableEq J] [Fintype J]
+    (p : J → ℝ), (∀ i, 0 < p i) → ∑ i, p i = 1 → ∀ (k : ℕ) (hk : 0 < k) (n : ℕ),
+    subsetEntropy p k ∈ E →
+    avg p n (LRU k) ≤ C*(1+subsetEntropy p k)*avg p n (OPT hk)}
+
+theorem unavoidable {E : Set ℝ} (zero : 0 ∈ E) {C : ℝ} (ok : C ∈ valid E) : 1 ≤ C := by
+  have hk : 0 < 1 := Nat.one_pos
+  have size : Fintype.card (Fin 2) = 1+1 := by simp
+  have he : subsetEntropy (I:=Fin 2) (uniform 1) 1 = 0 := by simp [uniform_entropy size]
+  have single (i : Fin 2) : OPT hk [i] = 1 := by
+    apply le_antisymm
+    · simpa using best hk (Run.fill (i:=i) Run.start (by simp) (by simp))
+    · simpa [distinct] using compulsory hk [i]
+  have paid (i : Fin 2) : LRU 1 [i] = 1 := by simp [LRU,distinct,again,gap]
+  have a := ok (Fin 2) (uniform 1) (upos 1) (unorm size) 1 hk 1 (he.symm ▸ zero)
+  simpa only [avg,paid,single,he,mul_one,add_zero,unorm size] using a
+
+theorem sparse_optimal : IsLeast (valid (Set.Iic (1/2))) 1 := by
+  constructor
+  · intro J eq ft p hp hn k hk n h
+    rw [one_mul]
+    exact ordinary_sparse hp hn hk n h
+  · exact fun _ h => unavoidable (by norm_num : (0:ℝ) ∈ Set.Iic (1/2)) h
+
+theorem eight_valid : 8 ∈ valid Set.univ := by
+  intro J eq ft p hp hn k hk n _
+  exact ordinary_eight hp hn hk n
+
+noncomputable def optimalConstant := sInf (valid Set.univ)
+
+theorem constant_bounds : optimalConstant ∈ Set.Icc 1 8 := by
+  have b : 1 ∈ lowerBounds (valid Set.univ) := fun _ => unavoidable (Set.mem_univ _)
+  exact ⟨le_csInf ⟨8,eight_valid⟩ b,csInf_le ⟨1,b⟩ eight_valid⟩
+
+theorem optimal_valid : IsLeast (valid Set.univ) optimalConstant := by
+  have b : 1 ∈ lowerBounds (valid Set.univ) := fun _ => unavoidable (Set.mem_univ _)
+  constructor
+  · intro J eq ft p hp hn k hk n h
+    have pos := off_nn hp hn hk n
+    have en := entropy_nn p k
+    apply le_of_forall_pos_le_add
+    intro ε e
+    have pc : 0 < (1+subsetEntropy p k)*avg p n (OPT hk)+1 := by positivity
+    obtain ⟨c,hc,m⟩ := exists_lt_of_csInf_lt (show (valid Set.univ).Nonempty from ⟨8,eight_valid⟩)
+      (show optimalConstant < optimalConstant + ε/((1+subsetEntropy p k)*avg p n (OPT hk)+1)
+        by exact lt_add_of_pos_right _ (div_pos e pc))
+    have d := (lt_div_iff₀ pc).mp (sub_lt_iff_lt_add'.mpr m)
+    have l : optimalConstant ≤ c := csInf_le ⟨1,b⟩ hc
+    linarith only [d,l,hc J p hp hn k hk n h]
+  · exact fun _ h => csInf_le ⟨1,b⟩ h
+end
+end Lru.Price

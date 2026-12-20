@@ -1,4 +1,4 @@
-Checked 558 theorem declarations including auxiliaries in 33 project modules.
+Checked 731 theorem declarations including auxiliaries in 51 project modules.
 'Lru.reconstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.arbitrary_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -11,17 +11,50 @@ Checked 558 theorem declarations including auxiliaries in 33 project modules.
 'Lru.Numbers.from_accounting' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Numbers.timeout_ledger' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_lru' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.Split.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.sparse_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.optimal_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.constant_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.by_bands' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.uniform_width' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.uniform_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
-@Lru.Price.ordinary_lru : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+@Lru.Price.ordinary_eight : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
   (∀ (i : I), 0 < p i) →
     ∑ i, p i = 1 →
       ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
         Lru.Price.avg p n (Lru.Price.LRU k) ≤
-          2641 * (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p n (Lru.Price.OPT hk)
+          8 * (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.ordinary_affine : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
+        Lru.Price.avg p n (Lru.Price.LRU k) ≤
+          (13 + 6 * (Lru.Price.subsetEntropy p k * Real.log 2)) * Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.ordinary_sparse : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
+        Lru.Price.subsetEntropy p k ≤ 1 / 2 →
+          Lru.Price.avg p n (Lru.Price.LRU k) ≤ (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.Split.compare : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] (S : Finset I) {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ {k : ℕ},
+        Sᶜ.card + 1 = k →
+          ∀ (hk : 0 < k),
+            0 < Lru.Price.Split.mass p S →
+              ∀ (n : ℕ) {r : ℝ},
+                0 ≤ r →
+                  (2 + r) * (Lru.Price.Split.mass p S * Lru.Price.Split.factor p S) ≤ r →
+                    Lru.Price.avg p n (Lru.Price.LRU k) ≤ (1 + r) * Lru.Price.avg p n (Lru.Price.OPT hk)
+Lru.Price.sparse_optimal : IsLeast (Lru.Price.valid (Set.Iic (1 / 2))) 1
+Lru.Price.optimal_valid : IsLeast (Lru.Price.valid Set.univ) Lru.Price.optimalConstant
+Lru.Price.constant_bounds : Lru.Price.optimalConstant ∈ Set.Icc 1 8
 @Lru.Price.ordinary_chain : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
   (∀ (i : I), 0 < p i) →
     ∑ i, p i = 1 →

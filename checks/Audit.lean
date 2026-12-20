@@ -7,6 +7,9 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  -- Traverse shared dependencies just once, using the same kernel
+  -- environment and traversal as Lean.collectAxioms.
+  let mut graph : CollectAxioms.State := {}
   let mut count := 0
   let mut modules := 0
   for (name, data) in env.header.moduleNames.zip env.header.moduleData do
@@ -15,7 +18,9 @@ run_cmd do
       for ci in data.constants do
         if ci.isTheorem then
           count := count + 1
-          for a in ← collectAxioms ci.name do
+          let (_, next) := ((CollectAxioms.collect ci.name).run env).run graph
+          graph := next
+          for a in graph.axioms do
             unless allowed.contains a do
               throwError "Unexpected axiom {a} in {ci.name}"
         -- The compiler creates internal implementation constants (e.g. _elambda).
@@ -39,12 +44,25 @@ run_cmd do
 #print axioms Lru.Numbers.timeout_ledger
 
 #print axioms Lru.Price.ordinary_lru
+#print axioms Lru.Price.ordinary_eight
+#print axioms Lru.Price.ordinary_affine
+#print axioms Lru.Price.ordinary_sparse
+#print axioms Lru.Price.Split.compare
+#print axioms Lru.Price.sparse_optimal
+#print axioms Lru.Price.optimal_valid
+#print axioms Lru.Price.constant_bounds
 #print axioms Lru.Price.by_bands
 #print axioms Lru.Price.ordinary_chain
 #print axioms Lru.Price.uniform_width
 #print axioms Lru.Price.ordinary_sharp
 #print axioms Lru.Price.uniform_entropy
-#check @Lru.Price.ordinary_lru
+#check @Lru.Price.ordinary_eight
+#check @Lru.Price.ordinary_affine
+#check @Lru.Price.ordinary_sparse
+#check @Lru.Price.Split.compare
+#check @Lru.Price.sparse_optimal
+#check @Lru.Price.optimal_valid
+#check @Lru.Price.constant_bounds
 #check @Lru.Price.ordinary_chain
 #check @Lru.Price.ordinary_sharp
 

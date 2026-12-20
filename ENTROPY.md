@@ -11,30 +11,64 @@ h=\max_{S\subseteq I,\ 1\le |S|\le k}
   \sum_{i\in S}\frac{p_i}{p(S)}\log_2\frac{p(S)}{p_i}.
 $$
 
-- [ordinary_lru](Lru/Ordinary.lean) proves $\mathbb E\,\mathrm{LRU}\le 2641(1+h)\mathbb E\,\mathrm{OPT}$. The coefficient is a conservative proof bound.
-- [by_bands](Lru/Ordinary.lean) can be much stronger. For $k<|I|$ let $H$ consist of $k$ most probable pages. Suppose each interval $[a,2a)$, $a>0$, contains the probabilities of at most $b$ members of $H$, with $b\ge1$. Set $L=4(5+\ln b)$ and $A=16(L+2)+L$. Then the factor is at most $1+6A$. The proof constructs $H$ and derives an admissible $b=2\exp(h)$ from entropy. If the catalogue fits, LRU pays only compulsory misses.
-- [ordinary_chain](Lru/Width.lean) proves the exact chain in Theorem 1.4 with $B$ the largest number of head probabilities in one such band. The coefficients are $2233(1+\ln B)$ and $4466(1+h)$, respectively. The direct entropy bound above saves a factor in the conversion.
-- [uniform_entropy, log_lower and ordinary_sharp](Lru/Sharp.lean) take the uniform law on $k+1$ pages. For $k\ge2$ and every $N\ge(k+1)k^2$, $h=\log_2 k$ and $(1+h)\mathbb E\,\mathrm{OPT}\le 12\mathbb E\,\mathrm{LRU}$. The same example has band size $k$. It proves sharp order for both measures. The proof makes no claim about optimal numerical constants.
+Write $L$ and $O$ for the expected miss counts of LRU and the optimal offline policy on the same number of independent requests. Both start empty with $k$ slots. The new **unconditional** bounds are
+
+$$
+L\le \min\{8(1+h),\ 13+6h\ln 2\}\,O,\qquad
+h\le\tfrac12\ \Longrightarrow\ L\le(1+h)O.
+$$
+
+The first coefficient replaces 2,641. The second bound grows more slowly and is better above $5/(8-6\ln 2)$ bits. If $h$ is at most half a bit, the excess expected misses are at most $hO$. These are bounds on expectations, so no division by a possibly zero miss count is needed.
+
+| Statement | Lean entry point |
+| --- | --- |
+| General factor $8(1+h)$ | [ordinary_eight](Lru/Direct.lean) |
+| General factor $13+6h\ln 2$ | [ordinary_affine](Lru/Affine.lean) |
+| A comparison using the actual popularities | [Split.compare](Lru/Comparison.lean) |
+| Factor $1+h$ for $h\le1/2$ | [ordinary_sparse](Lru/Sparse.lean) |
+| Exact optimum on the low-entropy class and bounds on the unrestricted optimum | [sparse_optimal, constant_bounds, optimal_valid](Lru/Constant.lean) |
+
+**What is optimal?** For any set of allowed entropy values, `valid` is the set of real $C$ for which $L\le C(1+h)O$ holds throughout that class. The infimum for all entropies is attained and lies in **$[1,8]$**. Deciding whether it is 1 remains open. For $h\le1/2$ the least such coefficient is **1**. A single request on two equally likely pages with one slot already forces this lower bound. This example says nothing about the best coefficient at a fixed positive entropy. The dependence on entropy for large $k$ is sharp in order by the uniform example below.
 
 ## Model and proof strategy
 
 [Stream](Lru/Stream.lean) averages over words by the finite product law, with the latest request on the left. Ordinary LRU uses the distinct reuse distance definition. The first occurrence of each page misses. Every repeat misses exactly when at least $k$ distinct other pages have appeared since its previous use. Those pages occupy the $k$ most recent distinct positions before the request. [Offline](Lru/Offline.lean) defines legal demand-paging runs by induction from empty. Hits preserve the set. Misses insert the page and evict exactly one old resident if full. OPT is the least miss count among all such runs on each realized word, with eviction choices allowed to depend on the future.
 
-This proof takes a different route from the stationary argument in Section 9 of the [paper](paper/main.pdf). It starts with the exact finite request process. In particular, the moment and cost hypotheses in the earlier [comparison lemma](Lru/Entropy.lean) are absent from the final statements.
+The [paper](paper/main.pdf) gives full proofs in Sections 9.3 and 9.4. The formalization uses finite product expectations. There are no stationary, moment or cost-comparison premises.
+
+## Why coefficient one works for low entropy
+
+Choose any $k-1$ fast pages $A$ and let $S$ be the nonempty set of remaining pages. Define
+
+$$
+M=\sum_{y\in S}p_y,\quad R=\frac{\sum_{y\in S}p_y(M-p_y)}{M},\qquad
+s=M\sum_{i\in A}1/p_i.
+$$
+
+The useful quantity is the number $B_N$ of distinct fast pages requested plus the number of runs after deleting fast requests. For example, the remaining sequence $a,a,b,b,a$ contributes three runs. The key estimate is
+
+$$
+L\le(1+s)\mathbb E B_N,\qquad O\ge(1-s)\mathbb E B_N.
+$$
+
+- [Slow](Lru/Slow.lean) bounds LRU on each word. Every slow repeat in the same run hits. A repeated fast miss on $i$ needs at least two **different** slow pages between requests to $i$. Reading backwards until the next $i$, the probability of first seeing $y$ and then a different slow page is at most $p_y(M-p_y)/p_i^2$. After weighting by $p_i$ and summing, the extra misses cost at most $Rs$ per step.
+- [Projected](Lru/Projected.lean) handles every legal offline path. At a change $x\to y$ that hits, both slow pages were resident just after $x$. Some fast page was absent. If all fast pages occurred before $x$ and all occurred between $x$ and $y$, a repeated fast miss pays for the saved slow miss. The gaps are disjoint. A one-bit potential records when the payment is available.
+- [Races](Lru/Races.lean) and [Wait](Lru/Wait.lean) control the exceptions. A fast page missing in the gap costs at most $Rs$ per step after summing over pages. For a fast page $i$ unseen before the last slow request, write $b_m$ for that event's probability, with $b_0=0$. Then $b_{m+1}=(1-M)b_m+M(1-p_i)^m$. Summing gives $M\sum_{m<N}b_m\le s\sum_{m<N}p_i(1-p_i)^m$. This charges the second exception to the expected **first** fast misses.
+- [Comparison](Lru/Comparison.lean) combines these bounds with the expected slow run increment of at least $R$. For any $r\ge0$ with $(2+r)s\le r$ it proves $L\le(1+r)O$. This test is usable even at high entropy.
+
+For $k\ge2$, [Sparse](Lru/Sparse.lean) applies the entropy condition to each pair. If $h\le1/2$, the ratio of smaller to larger probability in every pair is at most $d=h/4$. Choose $A$ to hold the most popular $k-1$ pages. Summing geometric series down the slow probabilities and up the reciprocals of fast probabilities gives $s\le d/(1-d)^2$, hence $(2+h)s\le h$. For one slot or a catalogue that fits the policies agree. Any counterexample to coefficient one must therefore have **both** $h>1/2$ and $s>h/(2+h)$.
+
+## General bound
 
 ### 1. Charge the offline cache for distinct pages
 
-[Horizon](Lru/Horizon.lean) finds $\theta\ge1$ by continuity so that
+For $k<|I|$ let $H$ be the $k$ most probable pages. [Horizon](Lru/Horizon.lean) finds $\theta\ge1$ by continuity so that
 
 $$
 \sum_{i\in H}e^{-p_i\theta} = F = \sum_{j\notin H}(1-e^{-p_j\theta}).
 $$
 
-In a block of $d=\lceil 2\theta\rceil$ requests the expected number of distinct pages is at least $k+F$. Indeed, each absence probability is at most $e^{-2p_i\theta}$. Squaring the absence factors at $\theta$ and using the ordering across the head and tail gives the claim by [block](Lru/Entropy.lean). At most $k$ distinct pages can already be present at the start of a block, even with foresight. If $N\ge d$, charge complete blocks. For $0<N<d$, subadditivity bounds the distinct count in $d$ requests by the sum over $\lfloor d/N\rfloor+1$ blocks of length $N$, each charged to compulsory misses from empty. Since $d\le3\theta$, altogether
-
-$$
-NF\le 6\theta\,\mathbb E\,\mathrm{OPT}.
-$$
+[Block](Lru/Block.lean) proves $N(J_d-k)\le dO$ for the expected distinct count $J_d$ in $d$ draws. For $N\ge d$ remove a complete block and use induction. For a shorter horizon use concavity of $J_d$ and the compulsory cost from empty. Interpolating between consecutive integers gives $N(\sum_i(1-e^{-p_i t})-k)\le tO$ for every real $t\ge0$. At $2\theta$, [the head and tail ordering](Lru/Entropy.lean) gives **$NF\le2\theta O$**. This avoids losing factors to rounding and incomplete blocks.
 
 ### 2. Express LRU repeats as a finite sum
 
@@ -60,32 +94,38 @@ $$
 D'=\sum_i p_i w_i,\qquad G=\sum_{i\in H}p_i^2w_i,\qquad E_t g=(1-e^{-qt})G(t).
 $$
 
-The last identity follows by separating the independent presence of $j$. In [Gate](Lru/Gate.lean), changing just one inclusion probability from time $t/2$ to $t$ shows that $(e^{p_it/2}-1)w_i\le D(t)-D(t/2)$. [Bands](Lru/Bands.lean) splits the sum at $x=p_it=L$. For $x\le L$, charge $t p_i^2w_i$ to $Lp_iw_i$. For $x>L$ use $x^2\le(e^{x/2}-1)/(bx)$ and the geometric band sum $\sum_{i\in H:\ p_it\ge1}1/(p_it)\le2b$. Thus
+The last identity follows by separating the independent presence of $j$.
+
+[Flux](Lru/Flux.lean) bounds the derivative of the pivotal probability itself. Switching $i$ from absent to present changes the weight by its presence odds, giving
 
 $$
-tG(t)\le L D'(t)+2\frac{D(t)-D(t/2)}t .
+(e^{p_i t}-1)(w_i'+p_iw_i)\le D'.
 $$
 
-[Telescope](Lru/Telescope.lean) applies the mean value theorem on $[a,2a]$. If $E_tg\le rtG(t)$ there, then $v(a)-v(2a)\le r(L+2)(D(2a)-D(a/2))$. Sum on successive powers of two, splitting at $T=\theta/2$. Below $T$ use $r=q$. Above $T$ use either $q$ or $2/\theta$. This gives
+Let $a=h\ln 2$, $z_i=(p_i t-a)_+$, and $C=a+123/50$. By [Envelope](Lru/Envelope.lean) a subset of at most $k$ probabilities each at most $u$ has mass at most $e^a u$. Shifting the cutoff and applying summation by parts gives $\sum_{i\in H}z_i e^{-z_i}\le e^a$. [Boundary](Lru/Boundary.lean) combines this estimate with the derivative bound. For
 
 $$
-V_m g(\varnothing)\le 2(L+2)(qD(T)+r).
+K(t)=CD(t)-\sum_{i\in H} z_i(1-e^{-z_i})w_i(t)
 $$
 
-For $q\theta\le1$ take $r=q$ and use $q\theta\le2(1-e^{-q\theta})$. Otherwise [Crossing](Lru/Crossing.lean) bounds $D(T)\sum_{i\in H}e^{-p_iT}$ by $|U\setminus H|+1$. Removing one label from a successful set leaves at least $k-1$ seen labels in $U$, so at most $|U\setminus H|+1$ head labels can be absent. Each previously inserted tail page and $j$ contributes at least $1/2$ to $F$. Also $\sum_{i\in H}e^{-p_iT}\ge q\theta F$ since $e^{p_i\theta/2}\ge q\theta$. Hence $qD(T)\le2/\theta$. Taking $r=2/\theta$ now gives the same bound in both cases in [InsertPrice](Lru/InsertPrice.lean),
+we have $K(0)=0$, $K\le CD$, $K'\ge tG$. In particular $v'\ge-(1-e^{-qt})K'/t$. [Chord](Lru/Chord.lean) proves $D(t)\le e^{qt}/(e^{q\theta}-1)$ for $0\le t\le\theta$. Bounding the multiplier by $q$, or by its chord until $\theta$ and its value at $\theta$ thereafter, gives [Insertion](Lru/Insertion.lean). With $\rho(x)=1-e^{-x}$ and $x=q\theta$,
 
 $$
-\theta V_m g(\varnothing)\le16(L+2)(1-e^{-q\theta}).
+\theta V_mg(\varnothing)\le C\min\{x,\rho(x)+(x-\rho(x))/x\}.
 $$
 
 ### 4. Sum the charges
 
-Summing over inserted pages bounds the probability of a repeat miss on the head by $16(L+2)F/\theta$. Each tail page can miss only when requested and satisfies $q\theta\le4(1+\ln b)(1-e^{-q\theta})$ by [tail_bound](Lru/Bands.lean). Summing over requests gives expected repeat cost at most $NAF/\theta$. The first occurrence of every page is compulsory for both policies. Combining with Step 1 gives the band bound. A group of $s$ head probabilities within a factor two has normalized maximum at most $2/s$, hence entropy at least $\log_2(s/2)$. This implies the claimed entropy bound.
+Add $x$ to the right-hand side to pay for requests to the inserted tail page. Call the resulting quantity $A(x)$. Summing and adding compulsory misses gives the distribution-specific factor $1+2\sum_{j\notin H} A(p_j\theta)/F$ in [Direct](Lru/Direct.lean).
 
-### 5. Show sharpness without a steady state
+[Scales](Lru/Scales.lean) bounds missing head mass and relates two probabilities to their pair entropy. [Location](Lru/Location.lean) deduces $x\le3h/2$ for $k\ge2$, improved to $7h/5$ if $h\le3/4$. [Price](Lru/Price.lean) uses $x/\rho(x)\le1+x/2+x^2/12$ to prove $A(x)\le(7/2+4h)\rho(x)$. Separately [Affine](Lru/Affine.lean) gives $x\le a+27/25$ and $A(x)\le(x+2C)\rho(x)\le(6+3a)\rho(x)$. Since the sum of $\rho(x)$ over the tail equals $F$, these give the two general bounds.
+
+### 5. Sharp order and the earlier band proof
 
 [Phases](Lru/Phases.lean) starts a new phase whenever the next request would introduce a $(k+1)$st distinct page. The new phase starts with that request. For every page $e$ outside the current phase, there exists a legal run with misses plus the indicator that $e$ is resident bounded by the number of residents plus the number of resets. Thus OPT pays at most $k$ plus the reset count.
 
-[Uniform](Lru/Uniform.lean) uses the potential $\ln((k+1)/(k+1-r))$ for $r$ distinct pages in the phase, plus $\ln k$ for every reset. Its conditional expected increase is at most $2/(k+1)$, while LRU misses with probability at least $1/(k+1)$ on each request. Therefore $(\ln k)\mathbb E\,\mathrm{OPT}\le k\ln k+2N/(k+1)$. The stated horizon absorbs the first term. [Sharp](Lru/Sharp.lean) then converts natural logarithms into bits.
+[Uniform](Lru/Uniform.lean) uses the potential $\ln((k+1)/(k+1-r))$ for $r$ distinct pages in the phase, plus $\ln k$ for every reset. Its conditional expected increase is at most $2/(k+1)$, while LRU misses with probability at least $1/(k+1)$ on each request. Therefore $(\ln k)\mathbb E\,\mathrm{OPT}\le k\ln k+2N/(k+1)$. For $k\ge2$ and $N\ge(k+1)k^2$ this gives $(1+h)O\le12L$ with $h=\log_2 k$. [Sharp](Lru/Sharp.lean) then converts natural logarithms into bits.
+
+[Width](Lru/Width.lean) also proves $L\le2233(1+\ln B)O\le4466(1+h)O$, where $B$ is the largest number of head probabilities in a factor-two band $[u,2u)$. The old coefficient 2,641 in [ordinary_lru](Lru/Ordinary.lean) remains available for compatibility. The new proof avoids the factor-two time decomposition in that argument.
 
 Run `make formal` at the repository root to rebuild the proofs and audit the transitive axiom dependencies.

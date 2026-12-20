@@ -9,3 +9,5 @@ import Lru.Counterexample
 import Lru.Accounting
 import Lru.Filling
 import Lru.Width
+import Lru.Constant
+import Lru.Affine
