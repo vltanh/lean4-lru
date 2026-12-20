@@ -54,7 +54,7 @@ fewer slot, for every run of at least 100 million requests from empty.
 For ordinary LRU we answer the subset-entropy question of
 Kumar, Levin, Naor and Panigrahi. If the largest entropy of a group
 of pages that fits in the cache is $h$ bits, the expected number of
-misses is at most $8(1+h)$ times that of a cache that sees the future.
+misses is at most $6(1+h)$ times that of a cache that sees the future.
 For $h\le 1/2$ the factor drops to $1+h$. Both bounds hold from the
 first request on a finite catalogue.
 \end{abstract}
@@ -206,7 +206,7 @@ For every horizon $N$ and every i.i.d. law, from empty caches,
 with universal constants. Both dependences are sharp in order in the
 worst case. In the finite demand model one also has
 \[
- \E\LR_k(N)\le \min\{8(1+\HH),\,13+6(\log 2)\HH\}\,\E\opt_k(N).
+ \E\LR_k(N)\le \min\{k,\,6(1+\HH),\,16+\tfrac72(\log 2)\HH\}\,\E\opt_k(N).
 \]
 If $\HH\le 1/2$, then $\E\LR_k(N)\le(1+\HH)\,\E\opt_k(N)$.
 The coefficient of $1+\HH$ on this restricted class is best possible.
@@ -217,7 +217,8 @@ ordinary LRU incurs at most $50\%$ more expected misses than this
 opponent, including on short runs. A single slot and a single request
 force coefficient one, since $\HH=0$ and both caches miss once.
 For the unrestricted class our interval for the best coefficient is
-$[1,8]$.
+$[1,6]$. The last term of the minimum grows by less than $2.43$
+per additional bit and improves the middle term above $2.8$ bits.
 Theorem~\ref{entropy} answers the first question in
 \cite[Section 6]{kl}. The additive one covers arbitrarily small
 entropy. The proof in Section~\ref{entropyproof} uses the frequencies
@@ -1426,22 +1427,32 @@ use exactly $N$ requests. The continuous parameter below only
 interpolates functions of finite sets.
 
 \sub{Charging the offline policy}
-Write $J_d$ for the expected distinct count in $d$ draws. For $d\ge1$,
-\[
- N(J_d-k)\le d\,\E\opt_k(N).
-\]
-For $N\le d$, this follows from concavity of
-$J_d=\sum_i(1-(1-p_i)^d)$ and compulsory misses. For $N>d$, remove
-the last $d$ requests, charge $J_d-k$ there and apply induction to
-the prefix. This holds even if the choice of evictions in the prefix
-uses the remaining requests. For $t=d+r$, $0\le r<1$, the interpolation
-$(1-r)J_d+rJ_{d+1}$ dominates $f(t)$ since
-$(1-p_i)^d(1-rp_i)\le e^{-p_i t}$. Including the trivial inequality
-for $d=0$ gives
-\[
- N(f(t)-k)\le t\,\E\opt_k(N),\qquad
- NF\le 2\theta\,\E\opt_k(N).
-\]
+Write $O_N=\E\opt_k(N)$, $Q_N=\min(k,O_N)$ and $J_d$ for the
+expected distinct count in $d$ draws. We will retain enough of the
+cost of starting empty to pay for the first requests to head pages.
+For every integer $d\ge0$ and $b\le\min(J_d-k,2k)$,
+\begin{equation}\label{eq:reserve}
+ N b\le d(O_N-Q_N/3).
+\end{equation}
+For $d=0$ this is immediate. When $N\le d$ use $3b\le2J_d$,
+concavity of $J_d=\sum_i(1-(1-p_i)^d)$ and $J_N\le O_N$.
+For $N=d+m>d$ argue by induction. The last block requires at least
+$J_d-k$ expected misses, even if evictions in the prefix used the
+whole future. Hence $O_N\ge O_m+b$. If $O_m\ge k$, induction on
+the prefix gives the claim. Otherwise induction gives
+$mb\le 2dk/3$ and compulsory misses give $O_N\ge J_d\ge k+b$,
+again proving \eqref{eq:reserve}.
+
+For $t=d+r$, $0\le r<1$, we have $(1-r)J_d+rJ_{d+1}\ge f(t)$
+by $(1-p_i)^d(1-rp_i)\le e^{-p_i t}$. Thus, for $w\le k$ with
+$k+w\le f(t)$,
+\begin{equation}\label{eq:realblock}
+ Nw\le t(O_N-Q_N/3).
+\end{equation}
+Indeed, if $J_d\ge2k$, take $b=w$ in \eqref{eq:reserve}.
+Otherwise $J_{d+1}\le J_d+1\le3k$, so one can interpolate
+\eqref{eq:reserve} at the two integers without clipping either
+distinct count. In particular take $t=2\theta$, $w=F$.
 
 \sub{Counting repeat misses}
 On sets of labels let $P v(S)=\sum_i p_i v(S\cup\{i\})$ and
@@ -1527,50 +1538,145 @@ using $K\le CD$ gives
 \]
 which proves \eqref{insertcharge}.
 
-\sub{Summation and constants}
-For each tail label let $x=p_j\theta$ and
-$A(x)=x+C\min\{x,c(x)\}$. The term $x$ pays for all requests to
-that label. Summing \eqref{insertcharge} and charging first misses
-to OPT gives the factor
+\sub{Combining the two costs}
+For a tail label put $x=p_j\theta$ and $A(x)=x+C\min\{x,c(x)\}$.
+The term $x$ pays for \emph{all} requests to that page. The expected
+number of distinct head pages is at most $Q_N$. Summing
+\eqref{insertcharge} therefore gives
 \[
- 1+\frac{2}{F}\sum_{j\notin H} A(p_j\theta).
+ \E\LR_k(N)\le Q_N+\frac N\theta\sum_{j\notin H} A(x_j).
 \]
-We give details of the scalar bounds to specify the constants.
-For $0<u\le\min_{i\in H}p_i\theta$, the same cumulative mass argument,
-now integrated from $u$ to infinity, gives
+It suffices for a factor $T\ge3$ to establish, for some $m>0$,
+\begin{equation}\label{eq:twocharges}
+ NF\le m\theta(O_N-Q_N/3),\qquad
+ m A(x_j)\le T\rho(x_j)\quad(j\notin H).
+\end{equation}
+The first inequality holds with $m=2$ by \eqref{eq:realblock}.
+
+Write $h=\HH$ and let $v=\min_{i\in H}x_i$. For $0<u\le v$ the
+cumulative mass estimate used above gives
 \[
  \rho(x)\le F\le u^{-1}\sum_{i\in H}x_i e^{-x_i}
  \le e^{a-u}(1+1/u).
 \]
-Taking $u=x$ implies $x\le a+27/25$, since
-$e^{27/25}>2+25/27$. From $e^x\ge1+x+x^2/2$ and $C\ge2$ one obtains
-$x+C c(x)\le(x+2C)\rho(x)\le(6+3a)\rho(x)$.
-This gives the factor $13+6a$.
-
-For the other bound write $h=\HH$ and assume $k\ge2$, since for one
-slot the policies agree. Set $u=\min_{i\in H}x_i$ and $r=x/u$.
-The entropy of the pair attaining this ratio gives
+The last bound also holds for the missing mass of any subset of
+head pages whose scaled probabilities are at least $u$.
+Taking $u=x$ yields $x\le a+27/25$, since
+$e^{27/25}>2+25/27$. Define
 \[
- a\ge\log(1+r)+\frac{r}{1+r}\log(1/r)
- \ge r\bigl(\log 2+\tfrac12\log(1/r)\bigr).
+ P(x)=1+x/2+x^2/12,\qquad W(x)=\min\{P(x),3/2+x/12\}.
 \]
-Hence $r\le h$. We claim $x\le d h$ for $d=3/2$, and also for
-$d=7/5$ if $h\le3/4$. Otherwise $u>d$. When $h\le1$, the pair
-bound yields $u>d+\log(1/r)$ since $d\ge2\log 2$. Then
-$e^{a-u}\le b h e^{-d}$ with $b=2$ or $7/4$ respectively, by
-$2^h\le1+h$. For $h>1$ one has $u\ge x>dh$, giving
-$e^{a-u}\le2e^{-d}$. In both cases $1+b(1+1/d)\le e^d$, whence
-$\rho(x)\le\min(h,1)\rho(d)\le\rho(dh)$, a contradiction.
+For every $x>0$,
+\begin{equation}\label{eq:polybound}
+ A(x)/\rho(x)\le\min\{x+2C,\ P(x)+C W(x)\}.
+\end{equation}
+For the first bound multiply $x+C c(x)\le(x+2C)\rho(x)$ by
+$xe^x$ and use $e^x\ge1+x+x^2/2$ and $C\ge2$.
+For the second bound, $x/\rho(x)\le P(x)$ follows by differentiating
+$(12-6x+x^2)e^x-12-6x-x^2$ three times. Substituting in $c(x)$
+gives $c(x)/\rho(x)\le3/2+x/12$.
 
-Finally $x/\rho(x)\le1+x/2+x^2/12$, by differentiating
-$(12-6x+x^2)e^x-12-6x-x^2$ three times. Thus
-$c(x)/\rho(x)\le3/2+x/12$. For $h\le3/4$, bound the minimum by $x$,
-use $x\le7h/5$ and $x/\rho(x)\le1+0.59x$. For $3/4\le h\le3$ use
-both polynomial bounds at $x=3h/2$ and $C\le2.46+0.7h$.
-The resulting quadratic is convex, so comparison with $7/2+4h$
-reduces to the endpoints. For $h>3$ use $x/\rho(x)\le1+x$ and
-$c(x)/\rho(x)\le2$. All three cases give $A(x)\le(7/2+4h)\rho(x)$,
-as needed.
+\sub{How many pages can have similar probabilities?}
+The pathwise bound $\LR_k\le k\opt_k$ follows by partitioning a
+legal offline run at each miss. Each interval starts with a miss and
+touches at most $k$ distinct pages, each missing at most once in LRU.
+This also handles $k\le3$ for our claimed factor $6(1+h)$. Suppose
+$k\ge4$. If $r\le k$ page probabilities belong to $[q,bq]$, $q>0$,
+$b>1$, then for every $\gamma>0$ with
+$b\le\exp(\gamma(1-1/b))$ one has
+\begin{equation}\label{eq:crowding}
+ r\gamma\le \exp(a+\gamma-1).
+\end{equation}
+Indeed, for $1\le z\le b$, concavity of $\log$ applied to $1/z$
+between $1/b$ and 1 gives $\log z\le\gamma(1-1/z)$.
+Write $Z$ for the sum of the $r$ probabilities divided by $q$.
+Their normalized entropy in nats is at least
+$\log Z-\gamma(1-r/Z)\ge\log(r\gamma)+1-\gamma$.
+
+For a fixed tail page of probability $q$ use \eqref{eq:crowding}
+on that page together with the $r-1$ least probable head pages,
+for $r=2,3,4$. The following table gives a bound $X$ on $x=q\theta$
+for $l\le h\le h'$. An entry $(b_r,\gamma_r)$ excludes the interval
+$[q,b_r q]$ for that group. A dash means $b_r=1$ by the ordering.
+All decimals in both tables are exact.
+\begin{center}\small
+\begin{tabular}{rrrccc}
+\toprule
+$l$&$h'$&$X$&$r=2$&$r=3$&$r=4$\\
+\midrule
+.50&.61&.34&$(4.2,1.90)$&$(10.3,2.61)$&$(16,2.99)$\\
+.61&.81&.45&$(2.6,1.56)$&$(7.8,2.38)$&$(13.5,2.84)$\\
+.81&.96&.63&$(1.4,1.18)$&$(6.2,2.20)$&$(11,2.67)$\\
+.96&1.18&.75&---&$(4.2,1.90)$&$(8.2,2.42)$\\
+1.18&1.45&.91&---&$(2.1,1.43)$&$(5.4,2.09)$\\
+1.45&1.77&1.27&---&---&$(2.8,1.61)$\\
+1.77&1.90&1.83&---&---&$(1.8,1.33)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+To check a row put $A_0=0.7h'\ge a$. Each indicated pair satisfies
+$b_r\le\exp(\gamma_r(1-1/b_r))$ and
+$\exp(A_0+\gamma_r-1)<r\gamma_r$. Thus the two least head
+probabilities are at least $b_2q,b_3q$, in increasing order, and
+all others are at least $b_4q$. In each row
+\[
+ e^{-X}+e^{-b_2X}+e^{-b_3X}
+ +e^{A_0-b_4X}(1+1/(b_4X))\le1 .
+\]
+If $x>X$, applying the missing mass estimate to the remaining
+head pages would give $e^{-x}+F<1$, contradicting $\rho(x)\le F$.
+Finally $P(X)+(0.7l+2.46)W(X)\le3(1+l)$ and $0.7W(X)\le3$.
+By \eqref{eq:polybound}, $A(x)\le3(1+h)\rho(x)$ on the entire row.
+
+For $h\ge1.9$, $x\le X=0.7(1+h)$. Otherwise $x>2$ and
+$e^x\le1+e^a(1+1/x)\le 2e^{0.7h}\le e^X$.
+For $1.9\le h\le10/3$ the convex quadratic
+$P(X)+(0.7h+2.46)(3/2+X/12)$ is at most $3(1+h)$ at both
+endpoints, hence throughout. For $h\ge10/3$ use
+$x+2C\le6+3a\le3(1+h)$. This proves the factor $6(1+h)$
+via \eqref{eq:twocharges} when $h\ge1/2$. The next subsection
+handles the remaining range.
+
+\sub{A smaller slope for high entropy}
+For $0<u\le v$ and $d>0$, at time $(1+d)\theta$ the expected
+missing head count is at most $e^{-ud}F$ and the expected number
+of distinct tail labels in the independent subset is at least $F$.
+Use \eqref{eq:realblock} with $w=(1-e^{-ud})F$. Thus any
+$m$ satisfying $1+d\le m(1-e^{-ud})$ works in the first inequality
+of \eqref{eq:twocharges}. A larger $v$ permits a shorter block.
+
+We give the finite checks for $T=16+7a/2$. Choose the row containing
+$v$ in $[u,U]$. The first row uses the original block of length
+$2\theta$. All other rows satisfy the displayed condition on $m$.
+\begin{center}\small
+\begin{tabular}{rrrr@{\qquad}rrrr}
+\toprule
+$u$&$U$&$d$&$m$&$u$&$U$&$d$&$m$\\
+\midrule
+0&3&---&2&5.40&5.95&$1/3$&1.602\\
+3&3.55&$1/2$&1.936&5.95&6.90&$1/3$&1.550\\
+3.55&3.95&$1/2$&1.811&6.90&8.45&$1/3$&1.486\\
+3.95&4.25&$1/2$&1.746&8.45&10.85&$1/3$&1.421\\
+4.25&4.60&$1/2$&1.708&10.85&16.15&$1/4$&1.342\\
+4.60&5&$1/2$&1.671&16.15&34.20&$1/5$&1.252\\
+5&5.40&$1/2$&1.638&34.20&$\infty$&$1/10$&$7/6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the first three rows in the left half,
+$m(3/2+U/12)\le7/2$ and $m(P(U)+2.46(3/2+U/12))\le16$.
+Use the polynomial bound in \eqref{eq:polybound}. For all other
+finite intervals $7/6\le m\le7/4$. Use the linear bound and
+$x\le\min(U,a+27/25)$ to obtain
+\[
+ m(x+2C)-7a/2\le m(U+4.92)+(2m-7/2)(U-1.08)\le16 .
+\]
+On the unbounded interval the coefficient of $U$ vanishes.
+This proves the second inequality of \eqref{eq:twocharges}.
+All exponential comparisons in the tables follow by rational
+arithmetic using $(1+t/128)^{128}\le e^t$ for $t\ge0$ and
+$e^t\le(1-t/128)^{-128}$ for $t<128$. Lean checks these
+inequalities and every row, including the endpoints.
 
 \subsection{Coefficient one at low entropy}
 We now give an independent comparison which becomes tight for widely

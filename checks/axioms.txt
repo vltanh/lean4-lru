@@ -1,4 +1,4 @@
-Checked 731 theorem declarations including auxiliaries in 51 project modules.
+Checked 808 theorem declarations including auxiliaries in 59 project modules.
 'Lru.reconstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.arbitrary_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -12,6 +12,12 @@ Checked 731 theorem declarations including auxiliaries in 51 project modules.
 'Lru.Numbers.timeout_ledger' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_lru' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.elastic_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.entropy_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.det_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.Split.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -23,12 +29,26 @@ Checked 731 theorem declarations including auxiliaries in 51 project modules.
 'Lru.Price.uniform_width' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.ordinary_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Price.uniform_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
-@Lru.Price.ordinary_eight : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+@Lru.Price.ordinary_best : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
   (∀ (i : I), 0 < p i) →
     ∑ i, p i = 1 →
       ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
         Lru.Price.avg p n (Lru.Price.LRU k) ≤
-          8 * (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p n (Lru.Price.OPT hk)
+          min (↑k)
+              (min (6 * (1 + Lru.Price.subsetEntropy p k)) (16 + 7 / 2 * (Lru.Price.subsetEntropy p k * Real.log 2))) *
+            Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.ordinary_six : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
+        Lru.Price.avg p n (Lru.Price.LRU k) ≤
+          6 * (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.ordinary_leading : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
+        Lru.Price.avg p n (Lru.Price.LRU k) ≤
+          (16 + 7 / 2 * (Lru.Price.subsetEntropy p k * Real.log 2)) * Lru.Price.avg p n (Lru.Price.OPT hk)
 @Lru.Price.ordinary_affine : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
   (∀ (i : I), 0 < p i) →
     ∑ i, p i = 1 →
@@ -54,7 +74,7 @@ Checked 731 theorem declarations including auxiliaries in 51 project modules.
                     Lru.Price.avg p n (Lru.Price.LRU k) ≤ (1 + r) * Lru.Price.avg p n (Lru.Price.OPT hk)
 Lru.Price.sparse_optimal : IsLeast (Lru.Price.valid (Set.Iic (1 / 2))) 1
 Lru.Price.optimal_valid : IsLeast (Lru.Price.valid Set.univ) Lru.Price.optimalConstant
-Lru.Price.constant_bounds : Lru.Price.optimalConstant ∈ Set.Icc 1 8
+Lru.Price.constant_bounds : Lru.Price.optimalConstant ∈ Set.Icc 1 6
 @Lru.Price.ordinary_chain : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
   (∀ (i : I), 0 < p i) →
     ∑ i, p i = 1 →

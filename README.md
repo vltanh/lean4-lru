@@ -13,15 +13,17 @@ A cache with three slots can match a manager who already knows which pages are p
 | Can the last K timestamps of each page recover the entire LRU-K cache? | For any deterministic tie rule at infinite age and more pages than slots, exactly for K = 1 or at most two slots. | Proposition 5.2 |
 | How long should the history be? | Against an optimal online cache with one fewer slot, the worst ratio is bounded exactly when K grows at least logarithmically in capacity. The paper gives the asymptotic constants. | Theorem 1.3 and Corollary 6.1 |
 | Can a smaller cache do much better from empty? | On the specified workload the ratio of expected misses exceeds 2.04 for every horizon of at least 100 million requests and 2.635 in the limit. | Theorem 8.2 |
-| How does ordinary LRU compare with full foresight? | At most $8(1+h)$ times the expected misses for every horizon, and at most $1+h$ times when $h\le 1/2$ bit. | Theorem 1.4 |
+| How does ordinary LRU compare with full foresight? | At most $6(1+h)$ times the expected misses for every horizon, and at most $1+h$ times when $h\le 1/2$ bit. | Theorem 1.4 |
 
-Here $h$ is the largest Shannon entropy in bits of a group of at most $k$ pages after normalizing their probabilities. Both caches have $k$ slots. The [best universal coefficient](Lru/Constant.lean) multiplying $1+h$ is **between 1 and 8**. The exact value for unrestricted entropy remains open. It is **1** on the class $h\le 1/2$.
+Here $h$ is the largest Shannon entropy in bits of a group of at most $k$ pages after normalizing their probabilities. Both caches have $k$ slots. The [best universal coefficient](Lru/Constant.lean) multiplying $1+h$ is **between 1 and 6**. The exact value for unrestricted entropy remains open. It is **1** on the class $h\le 1/2$.
 
 ## What Lean verifies
 
 Lean checks the exact three-page counterexample, unbounded conditional loss on three pages, and the full reconstruction classification. It also proves an explicit lower bound from an empty cache for every randomized controller within the full-state budget. The bound is positive at every horizon of at least $m+2$ requests. It counts all ordered distinct prefixes and all possible outside requests.
 
-Lean proves [Theorem 1.4 including sharpness](ENTROPY.md) for every finite positive i.i.d. law, positive capacity and horizon starting from empty. The [direct bound](Lru/Direct.lean) reduces the earlier coefficient from 2,641 to 8. The [second bound](Lru/Affine.lean) gives the factor $13+6h\ln 2$. Both compare with the minimum cost among all legal eviction paths using full foresight. The [low-entropy proof](Lru/Sparse.lean) counts changes among requests to the less popular pages. The [band bound](Lru/Width.lean) uses only the most popular pages. The [lower example](Lru/Sharp.lean) gives a matching dependence on entropy for $k+1$ equally likely pages.
+Lean proves [Theorem 1.4 including sharp order](ENTROPY.md) for every finite i.i.d. distribution, positive capacity and horizon including zero, with both caches starting empty. The [combined theorem](Lru/Constant.lean) bounds the expected misses of LRU by the smallest of three factors times the expected offline optimum. The factors are [the capacity $k$](Lru/Deterministic.lean), [$6(1+h)$](Lru/Six.lean) and [$16+\tfrac72 h\ln 2$](Lru/Leading.lean). At ten bits the bound drops from 54.59 to 40.26 after rounding. The offline cache may choose any legal eviction path using full foresight.
+
+The [low-entropy proof](Lru/Sparse.lean) counts changes among requests to the less popular pages. The [band bound](Lru/Width.lean) uses only the most popular pages. The [lower example](Lru/Sharp.lean) gives a matching dependence on entropy for $k+1$ equally likely pages.
 
 The learning upper bound, history-length asymptotics and timeout comparison have partial formal proofs. The [verification map](VERIFICATION.md) lists the precise hypotheses, remaining arguments and the correction to the warm-history proof.
 

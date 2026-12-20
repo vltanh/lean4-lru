@@ -1,6 +1,6 @@
 # Ordinary LRU against an offline optimum
 
-Imagine giving the competing cache a copy of the entire future request sequence. How many extra misses can ordinary least recently used replacement incur? For independent requests, the worst possible factor grows linearly with one plus the largest entropy of any group of at most $k$ pages, after renormalizing the probabilities in the group. The proof works even for a short run starting with two empty caches.
+Imagine giving the competing cache a copy of the entire future request sequence. How many extra misses can ordinary least recently used replacement incur? For independent requests, the worst possible factor grows in proportion to one plus the largest entropy of any group of at most $k$ pages, after renormalizing the probabilities in the group. The proof works even for a short run starting with two empty caches.
 
 ## Checked statements
 
@@ -14,21 +14,23 @@ $$
 Write $L$ and $O$ for the expected miss counts of LRU and the optimal offline policy on the same number of independent requests. Both start empty with $k$ slots. The new **unconditional** bounds are
 
 $$
-L\le \min\{8(1+h),\ 13+6h\ln 2\}\,O,\qquad
+L\le \min\{k,\ 6(1+h),\ 16+\tfrac72 h\ln 2\}\,O,\qquad
 h\le\tfrac12\ \Longrightarrow\ L\le(1+h)O.
 $$
 
-The first coefficient replaces 2,641. The second bound grows more slowly and is better above $5/(8-6\ln 2)$ bits. If $h$ is at most half a bit, the excess expected misses are at most $hO$. These are bounds on expectations, so no division by a possibly zero miss count is needed.
+The universal coefficient drops from 8 to 6. The last term improves on $6(1+h)$ above $10/(6-\tfrac72\ln 2)$ bits. At ten bits the earlier bound was $13+60\ln 2\approx54.59$ and the new one is $16+35\ln 2\approx40.26$. These are guarantees on expected counts. They require no division by a possibly zero miss count.
 
 | Statement | Lean entry point |
 | --- | --- |
-| General factor $8(1+h)$ | [ordinary_eight](Lru/Direct.lean) |
-| General factor $13+6h\ln 2$ | [ordinary_affine](Lru/Affine.lean) |
+| Minimum of all three general factors | [ordinary_best](Lru/Constant.lean) |
+| Capacity bound $k$ | [det_path, det_bound](Lru/Deterministic.lean) |
+| General factor $6(1+h)$ | [ordinary_six](Lru/Six.lean) |
+| General factor $16+\tfrac72 h\ln 2$ | [ordinary_leading](Lru/Leading.lean) |
 | A comparison using the actual popularities | [Split.compare](Lru/Comparison.lean) |
 | Factor $1+h$ for $h\le1/2$ | [ordinary_sparse](Lru/Sparse.lean) |
 | Exact optimum on the low-entropy class and bounds on the unrestricted optimum | [sparse_optimal, constant_bounds, optimal_valid](Lru/Constant.lean) |
 
-**What is optimal?** For any set of allowed entropy values, `valid` is the set of real $C$ for which $L\le C(1+h)O$ holds throughout that class. The infimum for all entropies is attained and lies in **$[1,8]$**. Deciding whether it is 1 remains open. For $h\le1/2$ the least such coefficient is **1**. A single request on two equally likely pages with one slot already forces this lower bound. This example says nothing about the best coefficient at a fixed positive entropy. The dependence on entropy for large $k$ is sharp in order by the uniform example below.
+**What is optimal?** For any set of allowed entropy values, `valid` is the set of real $C$ for which $L\le C(1+h)O$ holds throughout that class. The infimum for all entropies is attained and lies in **$[1,6]$**. Deciding whether it is 1 remains open. For $h\le1/2$ the least such coefficient is **1**. A single request on two equally likely pages with one slot already forces this lower bound. This example says nothing about the best coefficient at a fixed positive entropy. The dependence on entropy for large $k$ is sharp in order by the uniform example below.
 
 ## Model and proof strategy
 
@@ -68,7 +70,15 @@ $$
 \sum_{i\in H}e^{-p_i\theta} = F = \sum_{j\notin H}(1-e^{-p_j\theta}).
 $$
 
-[Block](Lru/Block.lean) proves $N(J_d-k)\le dO$ for the expected distinct count $J_d$ in $d$ draws. For $N\ge d$ remove a complete block and use induction. For a shorter horizon use concavity of $J_d$ and the compulsory cost from empty. Interpolating between consecutive integers gives $N(\sum_i(1-e^{-p_i t})-k)\le tO$ for every real $t\ge0$. At $2\theta$, [the head and tail ordering](Lru/Entropy.lean) gives **$NF\le2\theta O$**. This avoids losing factors to rounding and incomplete blocks.
+Let $Q=\min(k,O)$, and let $J_d$ be the expected number of distinct pages in $d$ draws. [Credit](Lru/Credit.lean) reserves part of the compulsory cost of starting empty. For every integer $d\ge0$ and $b\le\min(J_d-k,2k)$ it proves
+
+$$
+Nb\le d(O-Q/3).
+$$
+
+For $N\le d$ use concavity of $J_d$ and $3b\le2J_d$. For $N>d$, remove a final block of $d$ requests. It costs at least $J_d-k$ in expectation. Apply induction to the prefix. If its expected optimum is below $k$, use the additional fact that $O\ge J_d$.
+
+Linearly interpolating the distinct counts gives $Nw\le t(O-Q/3)$ whenever $w\le k$ and $k+w\le\sum_i(1-e^{-p_i t})$. At $t=2\theta$ the [ordering of the head and tail](Lru/Entropy.lean) gives **$NF\le2\theta(O-Q/3)$**. The reserved amount will pay for the first misses on head pages.
 
 ### 2. Express LRU repeats as a finite sum
 
@@ -114,11 +124,29 @@ $$
 \theta V_mg(\varnothing)\le C\min\{x,\rho(x)+(x-\rho(x))/x\}.
 $$
 
-### 4. Sum the charges
+### 4. Combine costs and bound each tail page
 
-Add $x$ to the right-hand side to pay for requests to the inserted tail page. Call the resulting quantity $A(x)$. Summing and adding compulsory misses gives the distribution-specific factor $1+2\sum_{j\notin H} A(p_j\theta)/F$ in [Direct](Lru/Direct.lean).
+Add $x$ to the right-hand side of the insertion bound to pay for every request to that tail page. Call the result $A(x)$. The expected number of distinct head pages is at most $Q$, so $L\le Q+(N/\theta)\sum_{j\notin H}A(p_j\theta)$. For a target factor $T\ge3$, it now suffices to prove two inequalities with the same $m>0$.
 
-[Scales](Lru/Scales.lean) bounds missing head mass and relates two probabilities to their pair entropy. [Location](Lru/Location.lean) deduces $x\le3h/2$ for $k\ge2$, improved to $7h/5$ if $h\le3/4$. [Price](Lru/Price.lean) uses $x/\rho(x)\le1+x/2+x^2/12$ to prove $A(x)\le(7/2+4h)\rho(x)$. Separately [Affine](Lru/Affine.lean) gives $x\le a+27/25$ and $A(x)\le(x+2C)\rho(x)\le(6+3a)\rho(x)$. Since the sum of $\rho(x)$ over the tail equals $F$, these give the two general bounds.
+$$
+NF\le m\theta(O-Q/3),\qquad mA(x)\le T\rho(x).
+$$
+
+Indeed, the sum of $\rho(x)$ over tail pages equals $F$. This yields $L\le Q+T(O-Q/3)\le TO$.
+
+**Universal coefficient 6.** Take $m=2$. [Price](Lru/Price.lean) and [Affine](Lru/Affine.lean) give $x\le a+27/25$ and, with $P(x)=1+x/2+x^2/12$,
+
+$$
+A(x)/\rho(x)\le\min\{x+2C,\ P(x)+C\min(P(x),3/2+x/12)\}.
+$$
+
+For $k\ge4$, [Crowding](Lru/Crowding.lean) limits how many pages can have similar probabilities. If $r\le k$ probabilities are in $[q,bq]$, where $b>1$, then $r\gamma\le e^{a+\gamma-1}$ for every $\gamma>0$ with $b\le e^{\gamma(1-1/b)}$. Applying this to a tail page with one, two or three of the least probable head pages bounds the missing head count, hence $x$. [Window](Lru/Window.lean) and [Ranges](Lru/Ranges.lean) verify $A(x)\le3(1+h)\rho(x)$ over seven intervals covering $1/2\le h\le1.9$. For $h\ge1.9$, [Six](Lru/Six.lean) uses $x\le0.7(1+h)$ followed by a quadratic bound up to $10/3$ bits and a linear one thereafter. The low-entropy proof covers $h\le1/2$.
+
+[Deterministic](Lru/Deterministic.lean) also proves $L\le kO$ for every capacity, which handles $k\le3$. Between consecutive offline misses, the interval including the first miss uses at most $k$ distinct pages. Each can miss at most once in LRU.
+
+**Smaller slope at high entropy.** Let $v=\min_{i\in H}p_i\theta$. For $0<u\le v$, [Elastic](Lru/Elastic.lean) uses a block of length $(1+d)\theta$ with $d>0$. The missing head count falls to at most $e^{-ud}F$ while the distinct tail count is at least $F$. Thus one can use any $m\ge(1+d)/(1-e^{-ud})$. [Leading](Lru/Leading.lean) bounds $mA(x)$ on fourteen intervals of $v$, starting with $m=2$ for $v\le3$ and ending with $m=7/6$ for $v\ge34.2$. This gives $T=16+7a/2$. Both tables in the paper use exact rational inequalities proved for whole intervals in Lean.
+
+The earlier bounds [ordinary_eight](Lru/Direct.lean) and [ordinary_affine](Lru/Affine.lean) remain available.
 
 ### 5. Sharp order and the earlier band proof
 

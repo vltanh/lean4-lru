@@ -45,6 +45,12 @@ run_cmd do
 
 #print axioms Lru.Price.ordinary_lru
 #print axioms Lru.Price.ordinary_eight
+#print axioms Lru.Price.ordinary_six
+#print axioms Lru.Price.ordinary_leading
+#print axioms Lru.Price.ordinary_best
+#print axioms Lru.Price.elastic_block
+#print axioms Lru.Price.entropy_band
+#print axioms Lru.Price.det_bound
 #print axioms Lru.Price.ordinary_affine
 #print axioms Lru.Price.ordinary_sparse
 #print axioms Lru.Price.Split.compare
@@ -56,7 +62,9 @@ run_cmd do
 #print axioms Lru.Price.uniform_width
 #print axioms Lru.Price.ordinary_sharp
 #print axioms Lru.Price.uniform_entropy
-#check @Lru.Price.ordinary_eight
+#check @Lru.Price.ordinary_best
+#check @Lru.Price.ordinary_six
+#check @Lru.Price.ordinary_leading
 #check @Lru.Price.ordinary_affine
 #check @Lru.Price.ordinary_sparse
 #check @Lru.Price.Split.compare

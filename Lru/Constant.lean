@@ -1,4 +1,5 @@
-import Lru.Sparse
+import Lru.Six
+import Lru.Leading
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -34,11 +35,25 @@ theorem eight_valid : 8 ∈ valid Set.univ := by
   intro J eq ft p hp hn k hk n _
   exact ordinary_eight hp hn hk n
 
+theorem six_valid : 6 ∈ valid Set.univ := by
+  intro J eq ft p hp hn k hk n _
+  exact ordinary_six hp hn hk n
+
+/-- Combine the pathwise competitive bound and both entropy estimates. -/
+theorem ordinary_best {p : I → ℝ} (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
+    {k : ℕ} (hk : 0 < k) (n : ℕ) :
+    avg p n (LRU k) ≤
+      min (k:ℝ) (min (6*(1+subsetEntropy p k)) (16+7/2*(subsetEntropy p k*log 2))) *
+      avg p n (OPT hk) := by
+  have nn := off_nn hp hn hk n
+  rw [min_mul_of_nonneg _ _ nn,min_mul_of_nonneg _ _ nn]
+  exact le_min (det_bound hp hk n) (le_min (ordinary_six hp hn hk n) (ordinary_leading hp hn hk n))
+
 noncomputable def optimalConstant := sInf (valid Set.univ)
 
-theorem constant_bounds : optimalConstant ∈ Set.Icc 1 8 := by
+theorem constant_bounds : optimalConstant ∈ Set.Icc 1 6 := by
   have b : 1 ∈ lowerBounds (valid Set.univ) := fun _ => unavoidable (Set.mem_univ _)
-  exact ⟨le_csInf ⟨8,eight_valid⟩ b,csInf_le ⟨1,b⟩ eight_valid⟩
+  exact ⟨le_csInf ⟨6,six_valid⟩ b,csInf_le ⟨1,b⟩ six_valid⟩
 
 theorem optimal_valid : IsLeast (valid Set.univ) optimalConstant := by
   have b : 1 ∈ lowerBounds (valid Set.univ) := fun _ => unavoidable (Set.mem_univ _)
@@ -49,7 +64,7 @@ theorem optimal_valid : IsLeast (valid Set.univ) optimalConstant := by
     apply le_of_forall_pos_le_add
     intro ε e
     have pc : 0 < (1+subsetEntropy p k)*avg p n (OPT hk)+1 := by positivity
-    obtain ⟨c,hc,m⟩ := exists_lt_of_csInf_lt (show (valid Set.univ).Nonempty from ⟨8,eight_valid⟩)
+    obtain ⟨c,hc,m⟩ := exists_lt_of_csInf_lt (show (valid Set.univ).Nonempty from ⟨6,six_valid⟩)
       (show optimalConstant < optimalConstant + ε/((1+subsetEntropy p k)*avg p n (OPT hk)+1)
         by exact lt_add_of_pos_right _ (div_pos e pc))
     have d := (lt_div_iff₀ pc).mp (sub_lt_iff_lt_add'.mpr m)
