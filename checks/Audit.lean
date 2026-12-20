@@ -38,6 +38,16 @@ run_cmd do
 #print axioms Lru.Numbers.from_accounting
 #print axioms Lru.Numbers.timeout_ledger
 
+#print axioms Lru.Price.ordinary_lru
+#print axioms Lru.Price.by_bands
+#print axioms Lru.Price.ordinary_chain
+#print axioms Lru.Price.uniform_width
+#print axioms Lru.Price.ordinary_sharp
+#print axioms Lru.Price.uniform_entropy
+#check @Lru.Price.ordinary_lru
+#check @Lru.Price.ordinary_chain
+#check @Lru.Price.ordinary_sharp
+
 #eval (List.range 3).filter fun x => decide (x ∈ Lru.play 2 2 Lru.Witness.left)
 #eval (List.range 4).filter fun x => decide (x ∈ Lru.play 3 2 [0,1,1,2,2,2,3,0,3])
 #eval (List.range 4).filter fun x => decide (x ∈ Lru.play 3 2 [0,1,1,3,2,2,3,0,3])

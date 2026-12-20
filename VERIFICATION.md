@@ -12,7 +12,7 @@ make formal
 make check
 ```
 
-The first command is optional. The pinned versions are Lean 4.19.0 and mathlib v4.19.0. The clean project rebuild used local copies of the pinned dependencies and cached mathlib objects. [Audit.lean](checks/Audit.lean) traverses every theorem in the imported project modules and checks its transitive axiom dependencies. It fails on any axiom outside `propext`, `Classical.choice` and `Quot.sound`, including `sorryAx`. It also rejects user-defined project axioms. The [audit log](checks/axioms.txt) counts 343 declarations including compiler-generated helpers across 19 modules. That count includes many auxiliary facts. The three lists at the end are evaluations of the actual cache algorithm. All proofs build without `sorry`, `admit` or `native_decide`.
+The first command is optional. The pinned versions are Lean 4.19.0 and mathlib v4.19.0. The clean project rebuild used local copies of the pinned dependencies and cached mathlib objects. [Audit.lean](checks/Audit.lean) traverses every theorem in the imported project modules and checks its transitive axiom dependencies. It fails on any axiom outside `propext`, `Classical.choice` and `Quot.sound`, including `sorryAx`. It also rejects user-defined project axioms. The [audit log](checks/axioms.txt) counts 558 declarations including compiler-generated helpers across 33 modules. That count includes many auxiliary facts. The three lists at the end are evaluations of the actual cache algorithm. All proofs build without `sorry`, `admit` or `native_decide`.
 
 ## Conditional misses and reconstruction
 
@@ -48,6 +48,14 @@ The laws are normalized and assign $a>b>0$ to the $h$ hot pages and $b$ to the r
 
 Division by $LT$ and passage to the limiting inferior in the paper give a strictly positive constant. The identification of the known-law optimum for general popularity vectors and the separate recurrent-class proof for clockless controllers are outside this formalization.
 
+## Ordinary LRU entropy theorem
+
+**Theorem 1.4, including sharp order.** The [finite proof](ENTROPY.md) covers every positive finite distribution summing to one, every positive capacity and every horizon including zero. [Stream.lean](Lru/Stream.lean) defines independent sampling and LRU by distinct reuse distance. [Offline.lean](Lru/Offline.lean) minimizes over all legal demand-paging paths on each realized word. Both caches start empty. This formalization uses the demand model in Section 1. The comment in Section 9 about an extension of the upper bound to paid prefetching is outside the model.
+
+- [Ordinary.lean](Lru/Ordinary.lean) proves `ordinary_lru` with the coefficient 2,641 multiplying one plus subset entropy in bits. No moment estimates, cost comparisons or stationarity assumptions appear as premises. [Width.lean](Lru/Width.lean) proves `ordinary_chain` with the actual maximum number of head probabilities in a factor-two band.
+- [Phases.lean](Lru/Phases.lean) constructs legal offline paths for the lower example. [Uniform.lean](Lru/Uniform.lean) bounds expected costs by a phase potential. [Sharp.lean](Lru/Sharp.lean) proves `uniform_entropy` and `ordinary_sharp` on $k+1$ equally likely pages for $k\ge 2$ and $N\ge(k+1)k^2$. The same example attains band width $k$ by `uniform_width`.
+- This verifies the theorem by an independent finite argument. The stationarity and random-rank proof in Section 9 is a separate mathematical route. The earlier conditional lemma `Entropy.compare` remains available. The new proof uses the block, spread and scalar inequalities in [Entropy.lean](Lru/Entropy.lean) and establishes the remaining estimates directly.
+
 ## Proofs with remaining analytic inputs
 
 | Manuscript | What Lean checks | What remains in the paper |
@@ -55,12 +63,15 @@ Division by $LT$ and passage to the limiting inferior in the paper give a strict
 | Section 3, upper bound | [Learning.lean](Lru/Learning.lean) counts the $m+1$ controls, recovers the spare by subtraction, handles the large-label case and proves the drift and epoch bounds. `epoch_limit` derives convergence from the scalar recurrence. | Deriving all `Tests` hypotheses from the timed implementation, the translation to request time, the countable schedule and almost-sure convergence. |
 | Theorem 1.3 and Section 6 | [History.lean](Lru/History.lean) checks insertion, summation, the independent-draw envelope, the maximum bound given its moment estimate, global bounds on $z-1-\log z$ and the rate gap. | The Poisson representation, gamma moments, extreme-value and lower constructions, sharp asymptotics and their connection to the actual miss ratio. Section 7's reset analysis remains a paper proof. |
 | Section 8 | [Numbers.lean](Lru/Numbers.lean) checks both powers of exponent 102560 by kernel reduction and the 32-term potential. [Accounting.lean](Lru/Accounting.lean) proves the round bounds, potential changes and telescoping estimates. `from_accounting` and `limiting_ratio` give the numerical comparisons from the stated inputs. | The stochastic one-step and residence-time estimates, coupling to a two-sided process and rank quadrature. Lean takes the rank lower bound $14.928$ as a hypothesis. |
-| Theorem 1.4 and Section 9 | [Entropy.lean](Lru/Entropy.lean) checks block and spread inequalities, head and tail charges and `compare` under the displayed moment and cost hypotheses. | Conditioning at the random rank boundary, the halving argument, moment bounds, transfer from stationarity and the lower example showing sharp order. |
 
 ## Independent numerical checks
 
 [Independent Python code](checks/independent.py) imports no project modules. It replays the eight-request example by enumerating all 6,561 words and tests both collision outcomes on all 4,096 four-page prefixes of length six. Lean proves the corresponding universal prefix statements.
 
 For the expected number of protected cold pages, [rank.py](checks/rank.py) gives a lower bound above $14.92813$. The second implementation uses 6,000 intervals, bounds the mesh ratio by two alternating Taylor sums, propagates endpoints with directed decimal rounding and recomputes binomial masses by recurrence. It gives a lower bound above $14.93126$. The paper uses the weaker common threshold. Both computations depend on the probabilistic reduction in the manuscript. Neither relies on simulation. See the [run log](checks/results.txt).
+
+## Production replay
+
+The [benchmark](experiments/production) is empirical. Its code and measurements are separate from the Lean proofs. `make production-test` runs randomized invariants, differential tests against independent implementations of four policies, and an independent byte-budget check over 399 records. `make production` reruns the complete input pipeline with verified compressed files. The archived results were reproduced byte for byte.
 
 The manuscript still awaits external peer review.

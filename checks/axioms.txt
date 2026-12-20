@@ -1,4 +1,4 @@
-Checked 343 theorem declarations including auxiliaries in 19 project modules.
+Checked 558 theorem declarations including auxiliaries in 33 project modules.
 'Lru.reconstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.arbitrary_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -10,6 +10,33 @@ Checked 343 theorem declarations including auxiliaries in 19 project modules.
 'Lru.Entropy.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Numbers.from_accounting' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Numbers.timeout_ledger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_lru' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.by_bands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.uniform_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.ordinary_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Price.uniform_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Lru.Price.ordinary_lru : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ {k : ℕ} (hk : 0 < k) (n : ℕ),
+        Lru.Price.avg p n (Lru.Price.LRU k) ≤
+          2641 * (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.ordinary_chain : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {p : I → ℝ},
+  (∀ (i : I), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ (H : Finset I) (hk : 0 < H.card),
+        (∀ i ∈ H, ∀ j ∉ H, p j ≤ p i) →
+          ∀ (n : ℕ),
+            Lru.Price.avg p n (Lru.Price.LRU H.card) ≤
+                2233 * (1 + Real.log (Lru.Price.width p H)) * Lru.Price.avg p n (Lru.Price.OPT hk) ∧
+              2233 * (1 + Real.log (Lru.Price.width p H)) * Lru.Price.avg p n (Lru.Price.OPT hk) ≤
+                4466 * (1 + Lru.Price.subsetEntropy p H.card) * Lru.Price.avg p n (Lru.Price.OPT hk)
+@Lru.Price.ordinary_sharp : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {k : ℕ}
+  (size : Fintype.card I = k + 1) (two : 2 ≤ k) (n : ℕ),
+  (k + 1) * k ^ 2 ≤ n →
+    (1 + Lru.Price.subsetEntropy (Lru.Price.uniform k) k) * Lru.Price.avg (Lru.Price.uniform k) n (Lru.Price.OPT ⋯) ≤
+      12 * Lru.Price.avg (Lru.Price.uniform k) n (Lru.Price.LRU k)
 [0, 2]
 [1, 2, 3]
 [0, 2, 3]
