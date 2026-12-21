@@ -33,27 +33,28 @@ From LRU-$K$ to the cost of foresight}
 finite-memory learning, competitive analysis}
 \begin{document}
 \begin{abstract}
-How much does a cache lose by seeing only the past? Suppose requests
-are independent draws from a fixed distribution on finitely many pages.
-For every run length, LRU-$K$, which keeps the last $K$ request times
-of each page, incurs at most twice the expected misses of ordinary least recently used replacement
-(LRU). This holds for every $K$ under a specified rule for breaking ties.
-For ordinary LRU we prove a bound of $6(1+h)$ times the expected misses
-of an equally large cache that knows the entire future. Here $h$ is the
-largest entropy in bits of the requests restricted to a group of pages
-that fits. Linear growth in $1+h$ is necessary for every $K$.
+A cache can predict which pages it will need yet lack the
+opportunity to load them. Suppose requests are independent draws
+from a fixed finite distribution. Consider a predictor that freely
+selects the highest-ranked pages under LRU-$K$, which tracks the last
+$K$ requests per page. If its expected hit rate is at least $r$, the
+actual cache's is at least $r^2$. For every $K\ge2$ this is the best
+universal guarantee at every $0\le r<1$. For example, $80\%$
+prediction accuracy guarantees a cache hit rate of at least $64\%$.
 
-These guarantees coexist with an eight-request counterexample to
-a published claim of conditional optimality for LRU-2. We bound the
-cost of turning predictions into legal cache decisions and determine
-when the recorded times reveal the entire resident set. A cache with
-$m\ge2$ slots and more pages than slots, given its contents and the
-request number, needs exactly $m+1$ control states to learn the optimal
-long-run rate of a policy that
-knows the probabilities. Against an optimal online cache with one fewer
-slot, LRU-$K$ needs a history length at least proportional to $\log m$ for a
-bounded worst-case ratio. A timeout policy illustrates the gap on
-independent requests, but has the highest mean miss rate among seven
+The square bound also holds relative to ordinary least recently used
+replacement (LRU). A stronger bound treats the initial fill exactly.
+Both hold from empty caches at every positive horizon under a specified
+tie rule. For ordinary LRU we bound expected misses by
+$6(1+h)$ times those of an equally large cache with full foresight,
+where $h$ is the largest entropy in bits within a group of pages that
+fits. Linear growth in $1+h$ is necessary for every $K$.
+
+We also give an eight-request counterexample to a published claim of
+conditional optimality for LRU-2, determine the control memory needed
+to learn the optimal online rate, and find the history length needed
+to compete with a smaller cache. A timeout policy separates the costs
+on independent requests but has the highest mean miss rate among seven
 main policies on five production traces.
 \end{abstract}
 \maketitle
@@ -104,8 +105,28 @@ one page may have probability $1-\eps$, with $m$ other pages sharing
 $\eps$ equally. As $\eps$ decreases to zero, the entropy of the whole
 law tends to zero, yet $h=\log_2 m$. Unsubscripted logarithms are natural.
 
+Write $T_t^J$ for the first $m$ seen pages in the ranking with history
+length $J$ after $t$ requests, taking all seen pages if fewer. The
+predictor using $T_t^J$ scores a hit if $X_{t+1}\in T_t^J$. Let
+$b_J=\sum_{t=0}^{N-1}\E[1-p(T_t^J)]$ be its expected misses, with
+$p(S)=\sum_{i\in S}p_i$. For $N>0$ let
+\[
+ H_K=1-L_K/N,\qquad R_J=1-b_J/N .
+\]
+These are the expected hit fractions of the cache and the predictor,
+respectively. Ordinary LRU can realize its prediction set, so $R_1=H_1$.
+
 \begin{theorem}[From prediction to demand paging]\label{th:main}
-For every finite law as above, $m,K\ge1$ and $N\ge0$,
+For every finite law as above, $m\ge1$, $1\le J\le K$ and $N>0$,
+\begin{equation}\label{eq:square}
+ H_K\ \ge\ R_K^2\ \ge\ R_J^2\ \ge\ H_1^2 .
+\end{equation}
+For each fixed $K\ge2$ and $0\le r<1$ the first comparison is sharp,
+\begin{equation}\label{eq:frontier}
+ \inf\{H_K:R_K\ge r\}=r^2,
+\end{equation}
+where the infimum ranges over finite positive laws, capacities and
+positive horizons. Moreover, for every $N\ge0$,
 \begin{equation}\label{eq:transfer}
  L_K\le2L_1\le 12(1+h)O_N .
 \end{equation}
@@ -117,13 +138,20 @@ $N\ge(m+1)m^2$ gives
 \end{equation}
 \end{theorem}
 
-If $m=1$ or the catalogue fits, every policy in the demand model
-has the same cost. The comparison holds from the first request. The dependence on entropy
-is sharp in order, uniformly in $K$. The proof in Section~\ref{sec:charge}
-first allows a predictor to select the $m$ highest-ranked seen pages
-freely. Each miss of this predictor can pay for at most two misses of
-the actual cache. Two is best possible for that step. The best factor
-between LRU-$K$ and ordinary LRU remains open.
+For example, if ordinary LRU misses on half the requests in expectation,
+the factor two alone permits a miss on every request. Equation~\eqref{eq:square}
+limits the expected miss fraction of LRU-$K$ to $3/4$.
+In general $L_K\le 2L_1-L_1^2/N$ for $N>0$.
+Equation~\eqref{eq:refined} improves this further by treating the
+initial fill exactly. Both bounds apply to the actual demand cache.
+
+One slot suffices to witness sharpness in~\eqref{eq:frontier}.
+At that capacity ordinary LRU and LRU-$K$ hold the same page. The
+best comparison between those two demand policies remains open.
+The proof in Section~\ref{sec:charge} pairs request sequences directly
+under the fixed law. It also proves a distributional ordering of the
+prediction sets, including the chance that their conditional hit
+probability exceeds any given threshold.
 
 \sub{What information is available?}
 The results below use three benchmarks. The offline cache knows the
@@ -938,9 +966,10 @@ two continuations already sum to at least that minimum.
 \end{proof}
 
 \section{From prediction to demand paging}\label{sec:charge}
-We return to a fixed law and arbitrary $m,K\ge1$. We first give a
-deterministic bound. It is the step needed to pass from the conditional
-ranking in Lemma~\ref{lem:posterior} to a legal demand policy.
+We return to a fixed law and arbitrary $m,K\ge1$. We first bound the
+number of misses on each word. A direct exchange of suffixes then
+compares prediction sets. Finally we use the probability of a hit to
+price the single page that the predictor may hold outside the cache.
 
 \sub{Paying for a missing page}
 For a fixed word let $C_t$ denote the cache after $t$ requests and
@@ -989,44 +1018,175 @@ each contribute to $U$. When $K=1$ every request ends in $T_t$ and
 $C_t=T_t$, giving $M=B$. The factor two in the lemma requires no
 distributional assumption.
 
-\sub{Averaging the predictions}
-Write $B_K$ for $B$ at history length $K$.
-\begin{lemma}\label{lem:rank}
-For each fixed law and $1\le J\le K$, $\E B_K\le\E B_J$. In particular
-$\E B_K\le L_1$.
+\sub{What longer histories predict}
+Call a real reward $f$ on page sets \emph{increasing} if exchanging a
+member for an outside page of at least the same probability never
+reduces $f$. The reward may depend on the entire set. Examples include
+the total probability, its square and the indicator that this total
+reaches a specified level.
+
+\begin{lemma}[Ordering of prediction sets]\label{lem:rank}
+For $1\le J\le K$, every increasing $f$ and every $t\ge0$,
+\[
+ \E f(T_t^J)\le \E f(T_t^K).
+\]
+In particular, for every real $z$,
+$\Prob\{p(T_t^J)\ge z\}\le\Prob\{p(T_t^K)\ge z\}$, and $b_K\le b_J$.
 \end{lemma}
 \begin{proof}
-Use the temporary uniform assignment of Section~\ref{conditional}.
-The top set at history length $J$ is a function of the history
-at length $K$, by further erasure. Lemma~\ref{lem:posterior}
-therefore gives the comparison after conditioning on $w$.
-Average over $w$ and sum over the $N$ prediction times.
+Fix two labels $a,b$. Scan a chronological word $w$ of length $t$
+backwards until both labels have occurred at least $K$ times, or
+until the word ends. Exchange $a$ and $b$ throughout the scanned
+suffix. Denote the result by $\sigma_{ab}w$ and the transposition of
+labels by $\tau_{ab}$. The stopping point is symmetric in the two
+labels. Hence the operation is an involution. For each $1\le j\le K$
+all retained occurrences of $a,b$ at length $j$ are in this suffix.
+The two pages trade ranks, including their order during initialization.
+Every other page keeps its rank.
 
-Finally, both predictors commute with every relabeling, since the
-oldest retained timestamps of distinct seen pages are distinct.
-The expected cost of each is therefore invariant under permutations
-of the original law. The comparison holds for that fixed law. At
-$J=1$ the predictor is precisely ordinary LRU.
+If $a$ outranks $b$ at length $K$, the suffix contains at least as
+many $a$'s as $b$'s. Indeed, if both retained counts equal $K$,
+the backward scan reaches the $K$th $a$ before the $K$th $b$ and
+stops at the latter. Otherwise it scans the entire word and the
+count comparison follows from the tie rule. Thus if $p_a\ge p_b$
+and $a$ outranks $b$, the product probability $P$ satisfies
+\begin{equation}\label{eq:swap}
+ P(w)\ge P(\sigma_{ab}w).
+\end{equation}
+Only the two counts in the scanned suffix enter this comparison.
+
+Consider a rule $F$ selecting as many seen pages as fit and satisfying
+$F(\sigma_{ab}w)=\tau_{ab}F(w)$ for all pairs. Begin with $F=T^J$.
+On a word where $F(w)\ne T_t^K$, choose the highest $K$-ranked
+page $a$ in $T_t^K\setminus F(w)$ and the highest $K$-ranked page
+$b$ in $F(w)\setminus T_t^K$. Replace $b$ by $a$, obtaining
+$F'(w)$. Keep the set unchanged when there is no disagreement.
+The choices commute with each suffix exchange, so $F'$ again
+satisfies the required symmetry.
+
+Pair such a word $w$ with $v=\sigma_{ab}w$, using the pair selected
+on $w$. On $v$ the selected labels are $b,a$ in this order, so this
+word-dependent pairing is itself an involution. Moreover
+$F'(w)=F(v)$ and $F'(v)=F(w)$. Orient the pair so that $p_a\ge p_b$.
+The gain on this pair is
+\[
+ \big(P(w)-P(v)\big)\big(f(F'(w))-f(F(w))\big)\ge0
+\]
+by~\eqref{eq:swap} and monotonicity. Each improvement removes one
+missing member wherever there is one. After at most $m$ improvements
+the rule is $T^K$ on every word, which proves the comparison. Apply
+it first to the threshold indicator and then to $p(S)$, summing
+over prediction times in the latter case.
+\end{proof}
+
+The lemma concerns sets chosen freely for the next request. Its
+proof never assumes that a demand cache can realize those sets.
+It works for each fixed assignment of page probabilities. In particular,
+taking expectations in Lemma~\ref{lem:charge} now gives
+$L_K+\E U+\E|T_N^K\setminus C_N|\le 2b_K\le2L_1$.
+
+\sub{Charging for the one missing page}
+Let $A_t$ be the set of pages seen by time $t$, let $I_t$ indicate
+$|A_t|\ge m$ and define
+\[
+ C=\E\min(m,|A_N|),\qquad T=\sum_{t=0}^{N-1}\E I_t .
+\]
+Thus $C$ is the expected number of misses while a slot is still
+free, and $T$ counts in expectation the requests served with all
+slots full. Write $s_t=p(T_t^K)$ and
+$V_t=s_t\ind_{\{T_t^K\ne C_t\}}$, where $C_t$ denotes the resident set.
+
+\begin{lemma}[Quadratic comparison]\label{lem:quadratic}
+For every $1\le J\le K$,
+\begin{equation}\label{eq:refined}
+ L_K+\E V_N \ \le\ 2b_J-C-\frac{(b_J-C)^2}{T}.
+\end{equation}
+A fraction with $T=0$ is taken to be zero.
+\end{lemma}
+\begin{proof}
+The cache and the predictor have the same size $\min(m,|A_t|)$.
+The cache contains the first $m-1$ ranked pages, or all seen pages
+if fewer, as shown in Section~\ref{conditional}. Thus at most one
+member of $T_t^K$ is absent. If an outside page enters the top $m$,
+every other member of the new set is among the old first $m-1$.
+None of them can be evicted on this request, so the two sets agree
+afterwards. If the requested page already belongs to the top $m$,
+the prediction set stays fixed. A miss then repairs the disagreement
+by the victim argument of Lemma~\ref{lem:charge}.
+
+Condition on the word through $t$ and put $s=s_t$, $q=1-s$. Let $Y$
+be the next actual miss indicator. Before the cache fills both sets
+agree, including just after the request, so the conditional mean of
+$Y+V_{t+1}-V_t$ is $q$. Once full, consider two cases.
+\begin{itemize}
+\item If the sets agree, a request inside the set costs zero and
+keeps them equal. An outside request costs one and leaves a reserve
+of at most $s$. The conditional mean is at most $q(1+s)$.
+\item If they disagree, the starting reserve is $s$. An inside
+request gives $Y+V_{t+1}\le1$, since a miss repairs the disagreement.
+An outside request gives $Y+V_{t+1}\le1+s$, since the set either
+stays fixed or the reserve resets to zero. Subtracting the starting
+reserve gives a mean at most $s+q(1+s)-s=q(1+s)$.
+\end{itemize}
+The charge is therefore $1-s$ before filling and $1-s^2$ once full.
+Its negative is increasing as a set reward because a replacement
+preserves set size. By Lemma~\ref{lem:rank} we can upper bound the
+expected charge using $T_t^J$. Set $q_t=1-p(T_t^J)$. Telescoping
+from $V_0=0$ gives
+\[
+ L_K+\E V_N
+ \le \sum_{t=0}^{N-1}\E\big[(1-I_t)q_t+I_t(2q_t-q_t^2)\big].
+\]
+While a slot is free, every new page increases occupancy by one.
+Consequently $\sum_t\E(1-I_t)q_t=C$ and $\sum_t\E I_t q_t=b_J-C$.
+Cauchy--Schwarz gives $\sum_t\E I_t q_t^2\ge (b_J-C)^2/T$ when
+$T>0$. If $T=0$, all requests use the first charge and $b_J=C$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{th:main}]
-Take expectations in Lemma~\ref{lem:charge} and apply
-Lemma~\ref{lem:rank}. This gives the more precise bound
+The charge before filling also satisfies $q_t\le 2q_t-q_t^2$.
+Using this relaxation at every time and Cauchy--Schwarz gives, for
+$N>0$,
 \[
- L_K+\E U+\E|T_N\setminus C_N|\le2\E B_K\le2L_1 .
+ L_K\le 2b_J-\sum_{t=0}^{N-1}\E q_t^2
+       \le 2b_J-b_J^2/N .
 \]
-By Theorem~\ref{entropy}, proved in
-Section~\ref{entropyproof}, we get $L_K\le2\Phi(p,m)O_N$.
-This implies~\eqref{eq:transfer} and the stated special cases.
-For uniform requests on $m+1$ pages, conditional on the past, the hit
-probability of any online cache that fills free slots equals the
-current occupancy divided by $m+1$. That occupancy is the distinct
-count capped at $m$. Hence $L_K=L_1$ for every $K$.
-Section~\ref{sec:sharp} proves the remaining lower bound
-in~\eqref{eq:lower} for ordinary LRU. This example also has $B=m$
-in the notation of Theorem~\ref{entropy}, giving sharp order for the
-bound by groups of comparable probabilities as well.
+Dividing by $N$ and subtracting from one proves $H_K\ge R_J^2$.
+Lemma~\ref{lem:rank} gives the ordering of the $R_J$.
+At $J=1$, a seen page is outside the first $m$ precisely when
+at least $m$ distinct others have appeared since its last request.
+This is the reuse-distance criterion for ordinary LRU, so $b_1=L_1$.
+This proves~\eqref{eq:square}.
+
+For sharpness fix $K\ge2$, $0\le r<1$ and any $c>r^2$.
+Choose $r<u<\min(1,\sqrt c)$. With one slot, give a single page
+probability $u$ and $d$ other pages probability $\delta=(1-u)/d$
+each. A hit of the actual cache requires equal consecutive requests,
+so $H_K\le u^2+(1-u)\delta$. For the predictor the frequent page
+ranks first after its second request provided no other page has
+repeated. This uses precisely the rule for incomplete histories.
+The probability of a rare repeat at any two specified times is
+$d\delta^2\le\delta$. A union bound over pairs gives
+\[
+ R_K\ge u-\frac{2}{N}-N^2\delta .
+\]
+Indeed, at most two frequent requests need be discarded on words
+without a rare repeat, and at most $N$ more on the remaining words.
+First choose $N$ with $N(u-r)>3$, then $d$ so large that
+$\delta N^3<1$ and $\delta<c-u^2$. This gives $R_K>r$ and $H_K<c$,
+simultaneously for all $K\ge2$. This proves~\eqref{eq:frontier}.
+
+Taking $J=1$ in~\eqref{eq:refined} gives $L_K+C\le 2L_1$ even at
+$N=0$. Theorem~\ref{entropy}, proved in Section~\ref{entropyproof},
+now yields $L_K+C\le2\Phi(p,m)O_N$ and~\eqref{eq:transfer}.
+For uniform requests the conditional hit probability of every demand
+policy equals the current occupancy divided by the catalogue size.
+Thus $L_1=L_K$ at every horizon. Section~\ref{sec:sharp} proves the
+remaining lower bound in~\eqref{eq:lower}. This example also has $B=m$
+in the notation of Theorem~\ref{entropy}, giving sharp order for
+the bound by groups of comparable probabilities.
 \end{proof}
+
 
 \begin{corollary}[Same capacity, restricted information]
 Under a uniform hidden assignment of the probabilities, the expected
@@ -1039,10 +1199,14 @@ Every resident has been seen. By Lemma~\ref{lem:posterior}, conditional on $w$ a
 random seed, the competitor's resident set has hit probability at most
 that of the top set. Average and apply Lemma~\ref{lem:charge}. For a
 competitor commuting with relabeling, the conclusion also holds for
-each fixed assignment by the same symmetry as in Lemma~\ref{lem:rank}.
+each fixed assignment. Indeed, permuting the word labels permutes
+both resident sets and preserves the miss counts.
 \end{proof}
 
 \subsection{What the factor two measures}\label{sec:limits}
+Equation~\eqref{eq:frontier} determines a whole curve using one slot.
+The following separate statement fixes the capacity in advance and
+examines the ratio of miss counts near a perfect prediction rate.
 \begin{proposition}
 For every fixed $m\ge1$ and $K\ge2$, the supremum of
 $L_K/\E B_K$ over finite positive laws and $N\ge1$ is two.
@@ -2064,13 +2228,16 @@ gives the bound by $B$. The proof covers all finite product laws,
 capacities and horizons in the model. It uses a distinct reuse
 distance definition of ordinary LRU and minimizes over legal offline
 runs. The coefficient and counterexample restrictions are also checked.
-\item For Theorem~\ref{th:main}, Lean proves Lemma~\ref{lem:charge}
-on the implementation and the posterior comparison in
-Lemma~\ref{lem:posterior} given the counts and gap inclusions
-of~\eqref{eq:weight}. Deriving the likelihood from words, connecting
-these ranks to the observations, averaging and removing the random
-assignment remain paper arguments. The factor-two sharpness and
-arbitrary-tie examples are paper proofs.
+\item Lean proves Theorem~\ref{th:main} from the actual cache and
+finite product law. The declarations \texttt{hit\_chain},
+\texttt{exact\_frontier}, \texttt{full\_history\_entropy} and
+\texttt{full\_history\_lower} give the four displayed conclusions.
+The suffix exchange, stochastic comparison, quadratic correction,
+one-slot extremal family and identification of ordinary LRU are checked.
+The separate posterior proof in Section~\ref{conditional} uses a
+formal comparison given counts and gap inclusions. Its observation
+likelihood, the fixed-capacity sharpness argument and the arbitrary-tie
+example remain paper arguments.
 \item Lean verifies the three-page counterexample and its amplification,
 the reconstruction classification and the finite memory lower bound
 \eqref{eq:empty} after multiplication by $LT$. It checks parts of the
@@ -2327,7 +2494,8 @@ $NF/\theta\le 3m$. This proves the result for every horizon.
 \end{proof}
 
 \begin{thebibliography}{99}
-\linespread{1.00}\small
+\linespread{0.98}\small
+\setlength{\itemsep}{0.5pt}
 \bibitem{adu} A. V. Aho, P. J. Denning and J. D. Ullman,
 \href{https://doi.org/10.1145/321623.321632}{Principles of optimal page replacement},
 J. ACM \textbf{18} (1971), 80--93.

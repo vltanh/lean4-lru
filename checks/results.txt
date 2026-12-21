@@ -37,7 +37,8 @@ n=3, m=2, lengths 0..8: 9841 words, 4 laws, K=[1, 2, 3, 5, 9].
 n=4, m=2, lengths 0..7: 21845 words, 4 laws, K=[1, 2, 3, 5, 9].
 n=3, m=3, lengths 0..8: 9841 words, 4 laws, K=[1, 2, 3, 5, 9].
 n=4, m=3, lengths 0..7: 21845 words, 4 laws, K=[1, 2, 3, 5, 9].
-Verified 475290 word/capacity/history-length cases. All expected-cost checks passed.
+Verified 475290 word/capacity/history-length cases.
+Passed all hit thresholds, quadratic corrections and hit-rate squares for J <= K.
 python3 checks/tables.py
 Passed exact arithmetic checks of 7 entropy and 14 block intervals from paper/main.tex.
 python3 checks/paper.py

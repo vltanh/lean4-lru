@@ -77,6 +77,51 @@ run_cmd do
 #print axioms Lru.Rank.twice
 #print axioms Lru.Posterior.set_score
 
+#print axioms Lru.Exchange.invol
+#print axioms Lru.Exchange.in_top
+#print axioms Lru.Exchange.likelihood
+#print axioms Lru.Exchange.maximize
+#print axioms Lru.Exchange.dominance
+#print axioms Lru.Exchange.hit_tail
+#print axioms Lru.Exchange.monotone_predictions
+#print axioms Lru.Exchange.ordinary_path
+#print axioms Lru.Exchange.uniform_actual
+#print axioms Lru.Exchange.charge_step
+#print axioms Lru.Exchange.quadratic
+#print axioms Lru.Exchange.transfer
+#print axioms Lru.Exchange.full_history_entropy
+#print axioms Lru.Exchange.full_history_lower
+#print axioms Lru.Exchange.hit_square
+#print axioms Lru.Exchange.ordinary_square
+#print axioms Lru.Exchange.sharp_example
+#print axioms Lru.Exchange.exact_frontier
+#print axioms Lru.Exchange.hit_chain
+#print axioms Lru.Exchange.ordinary_quadratic
+
+#print Lru.Exchange.Predictor
+#print Lru.Exchange.Increasing
+#print Lru.Exchange.guarantees
+#check @Lru.Exchange.invol
+#check @Lru.Exchange.in_top
+#check @Lru.Exchange.likelihood
+#check @Lru.Exchange.maximize
+#check @Lru.Exchange.dominance
+#check @Lru.Exchange.hit_tail
+#check @Lru.Exchange.monotone_predictions
+#check @Lru.Exchange.ordinary_path
+#check @Lru.Exchange.uniform_actual
+#check @Lru.Exchange.charge_step
+#check @Lru.Exchange.quadratic
+#check @Lru.Exchange.transfer
+#check @Lru.Exchange.full_history_entropy
+#check @Lru.Exchange.full_history_lower
+#check @Lru.Exchange.hit_square
+#check @Lru.Exchange.ordinary_square
+#check @Lru.Exchange.sharp_example
+#check @Lru.Exchange.exact_frontier
+#check @Lru.Exchange.hit_chain
+#check @Lru.Exchange.ordinary_quadratic
+
 #check @Lru.Rank.rank_comparison
 #check @Lru.Rank.twice
 #check @Lru.Posterior.set_score

@@ -12,3 +12,4 @@ import Lru.Width
 import Lru.OrdinaryLRU
 import Lru.Rank
 import Lru.Posterior
+import Lru.HitRate

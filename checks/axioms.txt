@@ -1,4 +1,4 @@
-Checked 954 theorem declarations including auxiliaries in 69 project modules.
+Checked 1203 theorem declarations including auxiliaries in 83 project modules.
 'Lru.reconstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.arbitrary_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -43,6 +43,180 @@ Checked 954 theorem declarations including auxiliaries in 69 project modules.
 'Lru.Rank.rank_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Rank.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Posterior.set_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.invol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.in_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.likelihood' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.maximize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.hit_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.monotone_predictions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.ordinary_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.uniform_actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.charge_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.full_history_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.full_history_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.hit_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.ordinary_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.sharp_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.exact_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.hit_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lru.Exchange.ordinary_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+structure Lru.Exchange.Predictor (m k : ℕ) (F : Lru.Word → Lru.Cache) : Prop
+number of parameters: 3
+fields:
+  Lru.Exchange.Predictor.subset : ∀ (w : Lru.Word), F w ⊆ List.toFinset w
+  Lru.Exchange.Predictor.card : ∀ (w : Lru.Word), Finset.card (F w) = min m (List.toFinset w).card
+  Lru.Exchange.Predictor.equiv : ∀ (a b : ℕ) (w : Lru.Word) (x : ℕ),
+      (Equiv.swap a b) x ∈ F (Lru.Exchange.exchange k a b w) ↔ x ∈ F w
+constructor:
+  Lru.Exchange.Predictor.mk {m k : ℕ} {F : Lru.Word → Lru.Cache} (subset : ∀ (w : Lru.Word), F w ⊆ List.toFinset w)
+    (card : ∀ (w : Lru.Word), Finset.card (F w) = min m (List.toFinset w).card)
+    (equiv : ∀ (a b : ℕ) (w : Lru.Word) (x : ℕ), (Equiv.swap a b) x ∈ F (Lru.Exchange.exchange k a b w) ↔ x ∈ F w) :
+    Lru.Exchange.Predictor m k F
+def Lru.Exchange.Increasing : {n : ℕ} → (Fin n → ℝ) → (Lru.Cache → ℝ) → Prop :=
+fun {n} p U =>
+  ∀ (s : Lru.Cache) (a b : ℕ),
+    s ⊆ Finset.range n →
+      a < n → a ∉ s → b ∈ s → Lru.Exchange.extend p b ≤ Lru.Exchange.extend p a → U s ≤ U (insert a (Finset.erase s b))
+def Lru.Exchange.guarantees : ℕ → ℝ → Set ℝ :=
+fun k r =>
+  {c |
+    ∀ (n : ℕ) (p : Fin n → ℝ) (m t : ℕ),
+      (∀ (i : Fin n), 0 < p i) →
+        ∑ i, p i = 1 → 0 < m → 0 < t → r ≤ Lru.Exchange.forecast p m k t → c ≤ Lru.Exchange.hits p m k t}
+Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a b (Lru.Exchange.exchange k a b w) = w
+@Lru.Exchange.in_top : ∀ {m k j a b x : ℕ} {w : Lru.Word},
+  0 < j → j ≤ k → ((Equiv.swap a b) x ∈ Lru.Rank.top m j (Lru.Exchange.exchange k a b w) ↔ x ∈ Lru.Rank.top m j w)
+@Lru.Exchange.likelihood : ∀ {k a b : ℕ} {w : Lru.Word} {q : ℕ → ℝ},
+  0 < k →
+    (∀ (x : ℕ), 0 < q x) →
+      q b ≤ q a →
+        Lru.key k w b < Lru.key k w a → Lru.Exchange.mass q (Lru.Exchange.exchange k a b w) ≤ Lru.Exchange.mass q w
+@Lru.Exchange.maximize : ∀ {k m n : ℕ} {p : Fin n → ℝ} {F : Lru.Word → Lru.Cache} {U : Lru.Cache → ℝ},
+  0 < k →
+    (∀ (i : Fin n), 0 < p i) →
+      Lru.Exchange.Predictor m k F →
+        Lru.Exchange.Increasing p U →
+          ∀ (t : ℕ), (Lru.Exchange.mean p t fun w => U (F w)) ≤ Lru.Exchange.mean p t fun w => U (Lru.Rank.top m k w)
+@Lru.Exchange.dominance : ∀ {k n j : ℕ} {p : Fin n → ℝ} {U : Lru.Cache → ℝ},
+  (∀ (i : Fin n), 0 < p i) →
+    0 < j →
+      j ≤ k →
+        ∀ (m t : ℕ),
+          Lru.Exchange.Increasing p U →
+            (Lru.Exchange.mean p t fun w => U (Lru.Rank.top m j w)) ≤
+              Lru.Exchange.mean p t fun w => U (Lru.Rank.top m k w)
+@Lru.Exchange.hit_tail : ∀ {k n j : ℕ} {p : Fin n → ℝ},
+  (∀ (i : Fin n), 0 < p i) →
+    0 < j →
+      j ≤ k →
+        ∀ (m t : ℕ) (r : ℝ),
+          (Lru.Exchange.mean p t fun w => if r ≤ Lru.Exchange.score p (Lru.Rank.top m j w) then 1 else 0) ≤
+            Lru.Exchange.mean p t fun w => if r ≤ Lru.Exchange.score p (Lru.Rank.top m k w) then 1 else 0
+@Lru.Exchange.monotone_predictions : ∀ {k j n : ℕ} {p : Fin n → ℝ},
+  (∀ (i : Fin n), 0 < p i) →
+    ∑ i, p i = 1 → 0 < j → j ≤ k → ∀ (m t : ℕ), Lru.Exchange.predicted p m k t ≤ Lru.Exchange.predicted p m j t
+@Lru.Exchange.ordinary_path : ∀ {n : ℕ} (m : ℕ) (v : List (Fin n)),
+  ↑(Lru.Rank.before m 1 (Lru.Exchange.chron v)) = Lru.Price.LRU m v
+@Lru.Exchange.uniform_actual : ∀ {n m k : ℕ} {p : Fin n → ℝ},
+  0 < m →
+    0 < k →
+      ∑ i, p i = 1 →
+        ∀ {r : ℝ},
+          (∀ (i : Fin n), p i = r) → ∀ (t : ℕ), Lru.Exchange.actual p m k t = Lru.Price.avg p t (Lru.Price.LRU m)
+@Lru.Exchange.charge_step : ∀ {m k j n : ℕ} {p : Fin n → ℝ},
+  0 < m →
+    0 < j →
+      j ≤ k →
+        (∀ (i : Fin n), 0 < p i) →
+          ∑ i, p i = 1 →
+            ∀ (t : ℕ),
+              Lru.Exchange.actual p m k (t + 1) + Lru.Exchange.mean p (t + 1) (Lru.Exchange.reserve p m k) ≤
+                Lru.Exchange.actual p m k t + Lru.Exchange.mean p t (Lru.Exchange.reserve p m k) +
+                  Lru.Exchange.mean p t fun w => Lru.Exchange.toll p m (Lru.Rank.top m j w)
+@Lru.Exchange.quadratic : ∀ {m k j n : ℕ} {p : Fin n → ℝ},
+  0 < m →
+    0 < j →
+      j ≤ k →
+        (∀ (i : Fin n), 0 < p i) →
+          ∑ i, p i = 1 →
+            ∀ (t : ℕ),
+              Lru.Exchange.actual p m k t + Lru.Exchange.mean p t (Lru.Exchange.reserve p m k) +
+                    Lru.Exchange.cold p m t +
+                  (Lru.Exchange.predicted p m j t - Lru.Exchange.cold p m t) ^ 2 / Lru.Exchange.duration p m t ≤
+                2 * Lru.Exchange.predicted p m j t
+@Lru.Exchange.transfer : ∀ {m k n : ℕ} {p : Fin n → ℝ},
+  0 < m →
+    0 < k →
+      (∀ (i : Fin n), 0 < p i) →
+        ∑ i, p i = 1 →
+          ∀ (t : ℕ),
+            let L := Lru.Price.avg p t (Lru.Price.LRU m);
+            Lru.Exchange.actual p m k t + Lru.Exchange.mean p t (Lru.Exchange.reserve p m k) + Lru.Exchange.cold p m t +
+                (L - Lru.Exchange.cold p m t) ^ 2 / Lru.Exchange.duration p m t ≤
+              2 * L
+@Lru.Exchange.full_history_entropy : ∀ {m k n : ℕ} {p : Fin n → ℝ},
+  (∀ (i : Fin n), 0 < p i) →
+    ∑ i, p i = 1 →
+      ∀ (hm : 0 < m),
+        0 < k →
+          ∀ (t : ℕ),
+            let L := Lru.Price.avg p t (Lru.Price.LRU m);
+            let O := Lru.Price.avg p t (Lru.Price.OPT hm);
+            let h := Lru.Price.subsetEntropy p m;
+            Lru.Exchange.actual p m k t ≤ 2 * L ∧
+              Lru.Exchange.actual p m k t + Lru.Exchange.cold p m t ≤ 2 * Lru.Price.entropyFactor p m * O ∧
+                2 * L ≤ 12 * (1 + h) * O ∧
+                  (m ≤ 2 ∨ h ≤ 2 / 3 → Lru.Exchange.actual p m k t + Lru.Exchange.cold p m t ≤ 2 * (1 + h) * O)
+@Lru.Exchange.full_history_lower : ∀ {m k : ℕ} (two : 2 ≤ m),
+  0 < k →
+    ∀ (t : ℕ),
+      (m + 1) * m ^ 2 ≤ t →
+        let p := Lru.Price.uniform m;
+        let O := Lru.Price.avg p t (Lru.Price.OPT ⋯);
+        let L := Lru.Price.avg p t (Lru.Price.LRU m);
+        Lru.Price.subsetEntropy p m = Real.log ↑m / Real.log 2 ∧
+          L = Lru.Exchange.actual p m k t ∧ (1 + Lru.Price.subsetEntropy p m) * O ≤ 12 * Lru.Exchange.actual p m k t
+@Lru.Exchange.hit_square : ∀ {m k j n : ℕ} {p : Fin n → ℝ},
+  0 < m →
+    0 < j →
+      j ≤ k →
+        (∀ (i : Fin n), 0 < p i) →
+          ∑ i, p i = 1 → ∀ {t : ℕ}, 0 < t → Lru.Exchange.forecast p m j t ^ 2 ≤ Lru.Exchange.hits p m k t
+@Lru.Exchange.ordinary_square : ∀ {m k n : ℕ} {p : Fin n → ℝ},
+  0 < m →
+    0 < k →
+      (∀ (i : Fin n), 0 < p i) →
+        ∑ i, p i = 1 → ∀ {t : ℕ}, 0 < t → (1 - Lru.Price.avg p t (Lru.Price.LRU m) / ↑t) ^ 2 ≤ Lru.Exchange.hits p m k t
+@Lru.Exchange.sharp_example : ∀ {r c : ℝ},
+  0 ≤ r →
+    r < 1 →
+      r ^ 2 < c →
+        ∃ n p t,
+          (∀ (i : Fin n), 0 < p i) ∧
+            ∑ i, p i = 1 ∧ 0 < t ∧ ∀ (k : ℕ), 2 ≤ k → r < Lru.Exchange.forecast p 1 k t ∧ Lru.Exchange.hits p 1 k t < c
+@Lru.Exchange.exact_frontier : ∀ {k : ℕ},
+  2 ≤ k → ∀ {r : ℝ}, 0 ≤ r → r < 1 → IsGreatest (Lru.Exchange.guarantees k r) (r ^ 2)
+@Lru.Exchange.hit_chain : ∀ {m k j n t : ℕ} {p : Fin n → ℝ},
+  (∀ (i : Fin n), 0 < p i) →
+    ∑ i, p i = 1 →
+      0 < m →
+        0 < j →
+          j ≤ k →
+            0 < t →
+              Lru.Exchange.hits p m k t ≥ Lru.Exchange.forecast p m k t ^ 2 ∧
+                Lru.Exchange.forecast p m k t ^ 2 ≥ Lru.Exchange.forecast p m j t ^ 2 ∧
+                  Lru.Exchange.forecast p m j t ^ 2 ≥ Lru.Exchange.hits p m 1 t ^ 2
+@Lru.Exchange.ordinary_quadratic : ∀ {m k n t : ℕ} {p : Fin n → ℝ},
+  (∀ (i : Fin n), 0 < p i) →
+    ∑ i, p i = 1 →
+      0 < m →
+        0 < k →
+          0 < t →
+            let L := Lru.Price.avg p t (Lru.Price.LRU m);
+            Lru.Exchange.actual p m k t ≤ 2 * L - L ^ 2 / ↑t
 @Lru.Rank.rank_comparison : ∀ {m k : ℕ},
   0 < m →
     0 < k →
