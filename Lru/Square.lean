@@ -1,4 +1,8 @@
-import Lru.Transfer
+module
+
+public import Lru.Transfer
+
+@[expose] public section
 
 /-! A hit-rate formulation of the transfer, at every finite horizon. -/
 namespace Lru.Exchange
@@ -33,9 +37,6 @@ theorem global_tangent (hm : 0 < m) (hj : 0 < j) (le : j ≤ k) (hp : ∀ i, 0 <
     exact mean_mono hp t (reserve_nn hp m k)
   linarith only [h,v,mul_nonneg (sq_nonneg (1-r)) (cold_nn hp hn m t),
     mul_le_mul_of_nonneg_left (cold_duration hp hn m t) (sq_nonneg r)]
-
-def hits (p : Fin n → ℝ) (m k t : ℕ) := 1 - actual p m k t / t
-def forecast (p : Fin n → ℝ) (m k t : ℕ) := 1 - predicted p m k t / t
 
 /-- Every shorter predictor, including the K-stamp predictor itself,
 gives a lower bound after squaring its expected hit fraction. -/

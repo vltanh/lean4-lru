@@ -1,4 +1,9 @@
-import Lru.Horizon
+module
+
+public import Lru.Horizon
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -33,21 +38,6 @@ theorem by_bands (H : Finset I) (hk : 0 < H.card) (room : H.card < Fintype.card 
   apply le_of_mul_le_mul_left _ pt
   linarith only [v,mul_le_mul_of_nonneg_left w pt.le,mul_le_mul_of_nonneg_left t (An hb)]
 
-/-- Normalized Shannon entropy of the probabilities restricted to a
-subset, measured in bits. The empty subset contributes zero. -/
-def bits (p : I → ℝ) (v : Finset I) :=
-  let q := fun i => p i / ∑ j ∈ v, p j
-  (∑ i ∈ v, q i * (-log (q i))) / log 2
-
-def choices (I : Type) [Fintype I] (k : ℕ) : Finset (Finset I) :=
-  univ.powerset.filter (fun s => s.card ≤ k)
-
-theorem allowed (I : Type) [Fintype I] (k : ℕ) : (choices I k).Nonempty :=
-  ⟨∅,by simp [choices]⟩
-
-def subsetEntropy (p : I → ℝ) (k : ℕ) :=
-  (choices I k).sup' (allowed I k) (bits p)
-
 omit [DecidableEq I] in
 theorem entropy_le (p : I → ℝ) {k : ℕ} {s : Finset I} (le : s.card ≤ k) :
     bits p s ≤ subsetEntropy p k := by
@@ -69,7 +59,7 @@ theorem top (p : I → ℝ) (U : Finset I) (k : ℕ) (h : k ≤ U.card) :
     obtain ⟨H,hs,hc,o⟩ := ih (U.erase x) (by rw [card_erase_of_mem hx]; omega)
     have nn : x ∉ H := fun h => (mem_erase.mp (hs h)).1 rfl
     refine ⟨insert x H,insert_subset hx (hs.trans (erase_subset _ _)),
-      by rw [card_insert_of_not_mem nn,hc],?_⟩
+      by rw [card_insert_of_notMem nn,hc],?_⟩
     intro i hi j hj out
     obtain ⟨ne,n⟩ := not_or.mp (mt mem_insert.mpr out)
     rcases mem_insert.mp hi with rfl|hi

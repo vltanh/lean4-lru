@@ -1,4 +1,8 @@
-import Lru.Dust
+module
+
+public import Lru.Dust
+
+@[expose] public section
 
 /-!
 The square is the exact universal hit guarantee against the ranked
@@ -26,7 +30,7 @@ theorem collision_bound (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
       intro i _
       by_cases e : i = a
       · subst i; simp [sq,mul_nonneg (hp a).le hd]
-      rw [if_neg e,zero_add]
+      rw [ite_eq_right e,zero_add]
       exact mul_le_mul_of_nonneg_left (tail _ e) (hp i).le
     simp [sum_add_distrib,← sum_mul,hn]
   have step (s : ℕ) : 1 - (p a)^2 - δ ≤ mean p s (fun w => 1 - score p (play 1 k w)) := by
@@ -81,7 +85,7 @@ theorem sharp_example {r c : ℝ} (hr : 0 ≤ r) (lt : r < 1) (hc : r^2 < c) :
   have norm : ∑ i, p i = 1 := by
     rw [Fin.sum_univ_succ]
     simp [p,δ]
-    field_simp
+    field_simp; ring
   have hp : ∀ i, 0 < p i := by intro i; unfold p; split <;> assumption
   have tail : ∀ i ≠ (0 : Fin (d+1)), p i ≤ δ := by intro i h; simp [p,h]
   have h0 : p 0 = u := by simp [p]
@@ -96,10 +100,6 @@ theorem sharp_example {r c : ℝ} (hr : 0 ≤ r) (lt : r < 1) (hc : r^2 < c) :
   have h := collision_bound hp norm dp.le tail (by omega : 0 < k) time
   rw [h0] at h
   linarith
-
-def guarantees (k : ℕ) (r : ℝ) : Set ℝ :=
-  {c | ∀ (n : ℕ) (p : Fin n → ℝ) (m t : ℕ), (∀ i, 0 < p i) → (∑ i, p i = 1) →
-    0 < m → 0 < t → r ≤ forecast p m k t → c ≤ hits p m k t}
 
 /-- Exact minimax curve, with capacity allowed to vary. -/
 theorem exact_frontier (hk : 2 ≤ k) {r : ℝ} (hr : 0 ≤ r) (lt : r < 1) :

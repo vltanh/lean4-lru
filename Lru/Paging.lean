@@ -1,5 +1,9 @@
-import Lru.Barrier
-import Mathlib.Data.Fintype.Powerset
+module
+
+public import Lru.Barrier
+public import Mathlib.Data.Fintype.Powerset
+
+@[expose] public section
 
 /-! Derive the information barrier from demand admission, including
 randomized control updates and an externally supplied clock. -/
@@ -9,19 +13,8 @@ open Finset
 variable {H S X : Type} [Fintype H] [Fintype S] [Fintype X]
 variable [Nonempty H] [Nonempty S] [DecidableEq X]
 
-structure Demand (S X : Type) [Fintype S] [DecidableEq X]
-    (c : S → Finset X) where
-  T : S → X → S → ℝ
-  nn (s x z) : 0 ≤ T s x z
-  normalized (s x) : ∑ z, T s x z = 1
-  admission (s x z) : 0 < T s x z → x ∈ c z
-  only (s x z) : 0 < T s x z → c z ⊆ insert x (c s)
-
 variable {c : S → Finset X} {law : H → X → ℝ} {P Q : H → S → ℝ}
 variable {m : ℕ} {a b : ℝ}
-
-def kernel (D : Demand S X c) (law : H → X → ℝ) (i : H) (s z : S) :=
-  ∑ x, law i x * D.T s x z
 
 omit [Fintype H] [Nonempty H] [Nonempty S] in
 theorem mkStep (D : Demand S X c) (pos : ∀ i s, 0 ≤ P i s)
@@ -76,7 +69,7 @@ theorem spreadStep (D : Demand S X c) (hm : 0 < m) (size : ∀ s, (c s).card = m
     obtain ⟨v,hv⟩ := card_pos.mp (show 0 < (c s).card by rw [size]; exact hm)
     let G := insert v (c s)ᶜ
     have cardG : G.card = Fintype.card X - m + 1 := by
-      unfold G; rw [card_insert_of_not_mem (by simp [hv]),card_compl,size]
+      unfold G; rw [card_insert_of_notMem (by simp [hv]),card_compl,size]
     apply (not_le.mpr small)
     rw [← cardG]
     apply card_le_card_of_injOn f (fun x _ => hf x)
@@ -114,7 +107,7 @@ theorem counting (n h : ℕ) (hn : h+1 < n) :
   cases n with
   | zero => omega
   | succ n =>
-    rw [mul_comm,← Nat.succ_mul_choose_eq, mul_comm,Nat.choose_mul_succ_eq]
+    rw [mul_comm,← Nat.add_one_mul_choose_eq, mul_comm,Nat.choose_mul_succ_eq]
     congr 1
     omega
 end

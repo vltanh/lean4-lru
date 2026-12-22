@@ -1,4 +1,9 @@
-import Lru.Width
+module
+
+public import Lru.Width
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -45,7 +50,7 @@ def excessTime (a x : ℝ) := max (x-a) 0
 
 theorem exp_floor {x : ℝ} (px : 0 ≤ x) : (1+x/128)^128 ≤ exp x := by
   have w := pow_le_pow_left₀ (show 0 ≤ x/128+1 by positivity) (add_one_le_exp (x/128)) 128
-  rwa [← exp_nat_mul,show (↑(128:ℕ):ℝ)*(x/128) = x by norm_num;ring,add_comm (x/128)] at w
+  rwa [← exp_natCast_mul,show (↑(128:ℕ):ℝ)*(x/128) = x by norm_num;ring,add_comm (x/128)] at w
 theorem log_two_ub : log 2 ≤ 7/10 :=
   (log_le_iff_le_exp (by norm_num : (0:ℝ)<2)).mpr ((show (2:ℝ)≤ (1+(7/10)/128)^128 by norm_num).trans
     (exp_floor (by norm_num : (0:ℝ)≤7/10)))

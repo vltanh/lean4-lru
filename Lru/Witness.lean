@@ -1,17 +1,14 @@
-import Lru.Reconstruction
+module
+
+public import Lru.Reconstruction
+
+@[expose] public section
 
 namespace Lru.Witness
-/-- The catalogue is A=0, B=1, C=2. -/
-def Legal (w : Word) : Prop := ∀ x ∈ w, x ∈ [0,1,2]
-def other (w : Word) : Cache :=
-  List.reverseRecOn (motive := fun _ => Cache) w ∅
-    (fun _ x s => if x = 1 then s else {x})
-def pin (w : Word) : Cache :=
-  if 1 ∈ w then insert 1 (other w) else w.toFinset
 
 theorem other_snoc (w : Word) (a : ℕ) :
     other (w ++ [a]) = if a = 1 then other w else {a} :=
-  List.reverseRecOn_concat _ _ _ _
+  by unfold other; rw [List.reverseRecOn_concat]
 
 theorem other_spec (w : Word) :
     (other w = ∅ ∧ ∀ x ∈ w, x = 1) ∨
@@ -108,7 +105,7 @@ theorem pin_legal (w : Word) (a : ℕ) (leg : Legal (w ++ [a])) :
       simp [pin,h,other_snoc,e]
       intro v hv; simp at hv ⊢; rcases hv with rfl|rfl <;> simp
     have f := pin_subset (w ++ [a])
-    have e : (w ++ [a]).toFinset = insert a (pin w) := by ext; simp [pin,h,or_comm]
+    have e : (w ++ [a]).toFinset = insert a (pin w) := by ext; simp [pin,h]
     rw [e] at f
     exact f
   intro ha
@@ -126,17 +123,6 @@ theorem pin_legal (w : Word) (a : ℕ) (leg : Legal (w ++ [a])) :
   simp [pin,h,ne]
   exact fun e => e.symm ▸ hm
 
-def obs : List (Option ℕ) := [some 2,none,some 1,some 1,none,some 0,some 2,some 0]
-def left : Word := [2,0,1,1,0,0,2,0]
-def right : Word := [2,1,1,1,0,0,2,0]
-
-/-- Invert an observation by branching only at erased positions. -/
-def inverse (k : ℕ) : List (Option ℕ) → List Word
-  | [] => [[]]
-  | o::os => (inverse k os).flatMap fun w =>
-    [0,1,2].filterMap fun x =>
-      if (if k ≤ w.count x then none else some x) = o then some (x::w) else none
-
 theorem inverse_spec (k : ℕ) (os : List (Option ℕ)) (w : Word) :
     w ∈ inverse k os ↔ Legal w ∧ observe k w = os := by
   induction os generalizing w with
@@ -146,14 +132,14 @@ theorem inverse_spec (k : ℕ) (os : List (Option ℕ)) (w : Word) :
     constructor
     · rintro ⟨v,⟨hv,e⟩,x,hx,r⟩
       by_cases f : (if k ≤ v.count x then none else some x) = o
-      · rw [if_pos f,Option.some.injEq] at r
+      · rw [ite_eq_left f,Option.some.injEq] at r
         subst w
         refine ⟨?_,by simp [observe,f,e]⟩
         intro y hy
         rcases List.mem_cons.mp hy with rfl|hy
         · exact hx
         exact hv y hy
-      rw [if_neg f] at r
+      rw [ite_eq_right f] at r
       contradiction
     · rintro ⟨hw,eq⟩
       cases w with
@@ -161,7 +147,7 @@ theorem inverse_spec (k : ℕ) (os : List (Option ℕ)) (w : Word) :
       | cons x v =>
         simp only [observe,List.cons.injEq] at eq
         exact ⟨v,⟨fun y hy => hw y (List.mem_cons_of_mem _ hy),eq.2⟩,x,
-          hw x (List.mem_cons_self ..),by rw [if_pos eq.1]⟩
+          hw x (List.mem_cons_self ..),by rw [ite_eq_left eq.1]⟩
 
 theorem fiber (w : Word) : Legal w ∧ observe 2 w = obs ↔ w = left ∨ w = right := by
   rw [← inverse_spec]
@@ -175,22 +161,12 @@ theorem outcomes (R : Rule 2 2) (p w : Word) (h : Legal w ∧ observe 2 w = obs)
     have z : guards 0 = ∅ := by simp [guards]
     simpa [blocks,z,List.replicate_succ] using t
   have g (q : Word) : pin (q ++ [1] ++ [0] ++ [0] ++ [2] ++ [0]) = {1,0} := by
-    rw [pin, if_pos (by simp), other_snoc]; simp
+    rw [pin, ite_eq_left (by simp), other_snoc]; simp
   have t (q : Word) : R.run (q ++ [1,0,0,2,0]) = {2,0} ∧ pin (q ++ [1,0,0,2,0]) = {1,0} :=
     ⟨by have e := f (q ++ [1]); rw [List.append_assoc] at e; exact e, by simpa [List.append_assoc] using g q⟩
   rcases (fiber w).mp h with e|e
   · subst w; have z := t (p ++ [2,0,1]); rw [List.append_assoc] at z; exact z
   · subst w; have z := t (p ++ [2,1,1]); rw [List.append_assoc] at z; exact z
-
-/-- Multiply all page probabilities by 6. The common prior factor and
-the common length factor cancel. -/
-def weight (law : Word) (x : ℕ) := law[x]?.getD 0
-def likelihood (law w : Word) := (w.map (weight law)).prod
-def mass (law : Word) := ((inverse 2 obs).map (likelihood law)).sum
-def laws : List Word := [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
-def numerator (x : ℕ) :=
-  (laws.map (fun law => mass law * weight law x)).sum
-def denominator := 6 * (laws.map mass).sum
 
 theorem posterior :
     0 < denominator ∧

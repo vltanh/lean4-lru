@@ -2,24 +2,29 @@ PYTHON ?= python3
 CXX ?= c++
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra
 
-.PHONY: check paper reproduce formal
+.PHONY: check paper reproduce formal comparator
 
 check:
-	$(PYTHON) checks/learner.py
-	$(PYTHON) checks/verify.py
-	$(PYTHON) checks/rank.py
-	$(PYTHON) checks/independent.py
-	$(PYTHON) checks/returns.py
-	$(PYTHON) checks/transfer.py
-	$(PYTHON) checks/tables.py
-	$(PYTHON) checks/paper.py
+	$(PYTHON) scripts/learner.py
+	$(PYTHON) scripts/verify.py
+	$(PYTHON) scripts/rank.py
+	$(PYTHON) scripts/independent.py
+	$(PYTHON) scripts/returns.py
+	$(PYTHON) scripts/transfer.py
+	$(PYTHON) scripts/tables.py
+	$(PYTHON) scripts/paper.py
 
 formal:
+	$(PYTHON) scripts/check_sync.py
 	lake build
-	lake env lean checks/Audit.lean
+	lake env lean scripts/Audit.lean
+
+comparator:
+	lake env lake comparator --config=Palomar/comparator.json
 
 paper:
-	cd paper && tectonic main.tex
+	mkdir -p build/paper
+	tectonic --outdir build/paper docs/paper/main.tex
 
 build/simulate: experiments/simulate.cpp
 	mkdir -p build

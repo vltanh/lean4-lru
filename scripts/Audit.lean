@@ -1,35 +1,114 @@
-import Lru
-import Lean
+module
 
-/-! Check the transitive axiom dependencies of all theorems in project
-modules, including private declarations and generated auxiliaries. -/
-open Lean in
-run_cmd do
+public meta import Lean.Elab.Command
+public meta import Lru.Witness
+import all Lru
+import all Lru.Accounting
+import all Lru.Affine
+import all Lru.Amplification
+import all Lru.Bands
+import all Lru.Barrier
+import all Lru.Block
+import all Lru.Boundary
+import all Lru.Charge
+import all Lru.Chord
+import all Lru.Collision
+import all Lru.Comparison
+import all Lru.Constant
+import all Lru.Counterexample
+import all Lru.Credit
+import all Lru.Crossing
+import all Lru.Crowding
+import all Lru.Decoder
+import all Lru.Defs
+import all Lru.Deterministic
+import all Lru.Direct
+import all Lru.Dominance
+import all Lru.Dust
+import all Lru.Elastic
+import all Lru.Entropy
+import all Lru.Envelope
+import all Lru.Exchange
+import all Lru.Existence
+import all Lru.Families
+import all Lru.Filling
+import all Lru.Flux
+import all Lru.Frontier
+import all Lru.Gate
+import all Lru.Grouped
+import all Lru.History
+import all Lru.HitRate
+import all Lru.Horizon
+import all Lru.Improve
+import all Lru.Initial
+import all Lru.InsertPrice
+import all Lru.Insertion
+import all Lru.Leading
+import all Lru.Learning
+import all Lru.Likelihood
+import all Lru.Location
+import all Lru.Lower
+import all Lru.Numbers
+import all Lru.Offline
+import all Lru.Ordinary
+import all Lru.OrdinaryLRU
+import all Lru.Paging
+import all Lru.Phases
+import all Lru.Policy
+import all Lru.Posterior
+import all Lru.Potential
+import all Lru.Price
+import all Lru.Projected
+import all Lru.Races
+import all Lru.Ranges
+import all Lru.Rank
+import all Lru.Recency
+import all Lru.Reconstruction
+import all Lru.ReturnRate
+import all Lru.Returns
+import all Lru.Scales
+import all Lru.Sharp
+import all Lru.Shield
+import all Lru.Six
+import all Lru.Slow
+import all Lru.Smooth
+import all Lru.Sparse
+import all Lru.Square
+import all Lru.Stream
+import all Lru.Telescope
+import all Lru.Tight
+import all Lru.Transfer
+import all Lru.TwoSlots
+import all Lru.TwoThirds
+import all Lru.Uniform
+import all Lru.Wait
+import all Lru.Width
+import all Lru.Window
+import all Lru.Witness
+import all Lru.WordLaw
+import all Palomar.Solution
+
+/-! Check the transitive axioms of library and solution declarations, including
+private proofs and generated helpers. Report the statements used in the guide. -/
+
+open Lean Elab Command
+
+elab "#auditPaging" : command => do
   let env ← getEnv
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  -- Traverse shared dependencies just once, using the same kernel
-  -- environment and traversal as Lean.collectAxioms.
-  let mut graph : CollectAxioms.State := {}
-  let mut count := 0
-  let mut modules := 0
-  for (name, data) in env.header.moduleNames.zip env.header.moduleData do
-    if (`Lru).isPrefixOf name then
-      modules := modules + 1
-      for ci in data.constants do
-        if ci.isTheorem then
-          count := count + 1
-          let (_, next) := ((CollectAxioms.collect ci.name).run env).run graph
-          graph := next
-          for a in graph.axioms do
-            unless allowed.contains a do
-              throwError "Unexpected axiom {a} in {ci.name}"
-        -- The compiler creates internal implementation constants (e.g. _elambda).
-        -- They are still rejected above if any proof depends on them.
-        if !ci.name.isInternal then
-          if let .axiomInfo _ := ci then
-            throwError "Project axiom {ci.name}"
-  if count == 0 then throwError "Empty audit"
-  logInfo m!"Checked {count} theorem declarations including auxiliaries in {modules} project modules."
+  let mut checked : Nat := 0
+  for m in env.header.moduleNames, data in env.header.moduleData do
+    if (`Lru).isPrefixOf m || m == `Palomar.Solution then
+      for name in data.constNames do
+        let axioms ← liftCoreM <| collectAxioms name
+        let unexpected := axioms.filter (!allowed.contains ·)
+        unless unexpected.isEmpty do
+          throwError "Unexpected axioms in {name}: {unexpected}"
+        checked := checked + 1
+  if checked == 0 then throwError "Empty audit"
+  logInfo m!"Checked {checked} declarations in Lru and Palomar.Solution."
+
+#auditPaging
 
 #print axioms Lru.reconstruction_iff
 #print axioms Lru.Witness.strict_counterexample

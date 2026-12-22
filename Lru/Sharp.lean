@@ -1,4 +1,9 @@
-import Lru.Uniform
+module
+
+public import Lru.Uniform
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -55,7 +60,7 @@ include size in
 This is a finite bound for every sufficiently long horizon. -/
 theorem ordinary_sharp (two : 2 ≤ k) (n : ℕ) (big : (k+1)*k^2 ≤ n) :
     (1+subsetEntropy (I:=I) (uniform k) k)*avg (uniform k) n
-      (OPT (I:=I) (show 0 < k by omega)) ≤ 12*avg (uniform k) n (LRU (I:=I) k) := by
+      (OPT (I:=I) (show 0 < k from lt_of_lt_of_le (by decide : 0 < 2) two)) ≤ 12*avg (uniform k) n (LRU (I:=I) k) := by
   have hk : 0 < k := by omega
   have l : 1/2 ≤ log 2 := by
     have e := log_le_sub_one_of_pos (show 0 < (2:ℝ)⁻¹ by norm_num)

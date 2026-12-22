@@ -69,7 +69,7 @@ def production(tex):
         for num, den in [("read_misses", "reads"), ("post_misses", "post_requests")]:
             rates.append(100 * sum(Fraction(int(r[num]), int(r[den])) for r in group)/len(group))
         wins = sum(int(fixed[r["trace"], r["mib"]]["misses"]) < int(r["misses"]) for r in group)
-        expected = [fmt(x) for x in rates] + ["---" if policies[name] == "Timeout" else str(wins)]
+        expected = [fmt(x) for x in rates] + ["n/a" if policies[name] == "Timeout" else str(wins)]
         require(cells == expected, f"{name} expected {expected}, found {cells}")
     full = [r for r in data if r["policy"] == "LRU2full"]
     paired = [fixed[r["trace"], r["mib"]] for r in full]
@@ -81,7 +81,7 @@ def production(tex):
 
 
 if __name__ == "__main__":
-    source = (ROOT / "paper/main.tex").read_text(encoding="utf-8")
+    source = (ROOT / "docs/paper/main.tex").read_text(encoding="utf-8")
     simulation(source)
     production(source)
     print("Verified the simulation and production tables against the archived CSV files.")

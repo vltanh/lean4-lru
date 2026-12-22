@@ -1,6 +1,11 @@
-import Lru.Ranges
-import Lru.Deterministic
-import Lru.Sparse
+module
+
+public import Lru.Ranges
+public import Lru.Deterministic
+public import Lru.Sparse
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology

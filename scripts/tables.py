@@ -43,7 +43,7 @@ def crowding(table):
         a = F(7, 10) * hi
         b = {}
         for r, pair in enumerate(line[3:], start=2):
-            if pair == "---":
+            if pair == "n/a":
                 b[r] = F(1)
                 continue
             check(pair.startswith("(") and pair.endswith(")"), loc)
@@ -75,7 +75,7 @@ def blocks(table):
         check(prev == u and (v is None) == (j == 13) and (v is None or u < v), loc)
         prev = v
         if j == 0:
-            check((u, v, step, m) == (0, 3, "---", 2), loc)
+            check((u, v, step, m) == (0, 3, "n/a", 2), loc)
         else:
             d = F(step)
             check(d > 0 and 1 + d <= m * (1 - upper(-u*d)), loc + " block length")
@@ -92,7 +92,7 @@ def blocks(table):
 
 
 if __name__ == "__main__":
-    tex = (Path(__file__).resolve().parents[1] / "paper" / "main.tex").read_text(encoding="utf-8")
+    tex = (Path(__file__).resolve().parents[1] / "docs" / "paper" / "main.tex").read_text(encoding="utf-8")
     appendix = tex.split(r"\label{sec:checks}", 1)[1].split(r"\section{", 1)[0]
     first, second = re.findall(r"\\midrule(.*?)\\bottomrule", appendix, re.S)
     check(F(17, 14)**51 * F(14, 3)**9 > 2**34, "binary entropy threshold")
@@ -100,4 +100,4 @@ if __name__ == "__main__":
     check(lower(F(27, 25)) > 2 + F(25, 27), "bound on the request scale")
     crowding(first)
     blocks(second)
-    print("Passed exact arithmetic checks of 7 entropy and 14 block intervals from paper/main.tex.")
+    print("Passed exact arithmetic checks of entropy and block intervals from docs/paper/main.tex.")

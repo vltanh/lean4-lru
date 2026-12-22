@@ -1,4 +1,8 @@
-import Lru.Frontier
+module
+
+public import Lru.Frontier
+
+@[expose] public section
 
 /-! The complete hit-rate comparison in Theorem 1.1. -/
 namespace Lru.Exchange

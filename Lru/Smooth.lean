@@ -1,6 +1,10 @@
-import Lru.Entropy
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+module
+
+public import Lru.Entropy
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
+@[expose] public section
 
 /-! A finite Bernoulli transform. We differentiate only finite sums. -/
 namespace Lru.Price
@@ -85,7 +89,7 @@ def gen (p : I → ℝ) (u : Finset I) (f : Pay I) (s : Finset I) :=
 theorem derive :
     HasDerivAt (fun r => B p r u f s) (B p t u (gen p u f) s) t := by
   induction u using Finset.induction_on generalizing s with
-  | empty => simp [gen,constB,hasDerivAt_const]
+  | empty => simp [gen,hasDerivAt_const]
   | @insert i u hi ih =>
     have h : HasDerivAt (fun r => y p r i) (y p t i * -p i) t := by
       simpa [y] using ((hasDerivAt_id' t).const_mul (-p i)).exp
@@ -135,7 +139,7 @@ theorem single (i : I) :
     E p t f = y p t i * B p t (univ.erase i) f ∅ +
       (1-y p t i) * B p t (univ.erase i) f {i} := by
   unfold E
-  conv_lhs => rw [← insert_erase (mem_univ i),splitB _ _ _ _ _ (not_mem_erase _ _)]
+  conv_lhs => rw [← insert_erase (mem_univ i),splitB _ _ _ _ _ (notMem_erase _ _)]
   rfl
 theorem Ederiv (hn : ∑ i, p i = 1) :
     HasDerivAt (fun r => E p r f) (E p t (fun s => P p f s - f s)) t := by

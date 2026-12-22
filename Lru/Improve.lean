@@ -1,4 +1,8 @@
-import Lru.WordLaw
+module
+
+public import Lru.WordLaw
+
+@[expose] public section
 
 /-!
 Improvement of an equivariant prediction set by one exchange. The two
@@ -29,7 +33,7 @@ def best (k : ℕ) (w : Word) (s : Cache) : ℕ :=
 
 theorem best_spec {s : Cache} (ne : s.Nonempty) (k : ℕ) (w : Word) :
     best k w s ∈ s ∧ ∀ i ∈ s, key k w i ≤ key k w (best k w s) := by
-  rw [best,dif_pos ne]
+  rw [best,dite_eq_left ne]
   exact (s.exists_max_image (key k w) ne).choose_spec
 
 theorem best_eq {s v : Cache} (hk : 0 < k) (ne : s.Nonempty) (sub : s ⊆ w.toFinset)
@@ -108,7 +112,7 @@ theorem improve_ok (hk : 0 < k) (hf : Predictor m k F) : Predictor m k (improve 
       have out : enter m k F w ∉ (F w).erase (leave m k F w) :=
         fun e => (enter_mem h).2 (mem_erase.mp e).2
       have pos := card_pos.mpr (show (F w).Nonempty from ⟨_,(leave_mem hf h).1⟩)
-      rw [card_insert_of_not_mem out,card_erase_of_mem (leave_mem hf h).1,← hf.card w]
+      rw [card_insert_of_notMem out,card_erase_of_mem (leave_mem hf h).1,← hf.card w]
       omega
     exact hf.card w
   equiv a b w i := by
@@ -124,12 +128,12 @@ theorem progress (hf : Predictor m k F) (w : Word) :
   by_cases h : (missing m k F w).Nonempty
   · have eq : missing m k (improve m k F) w = (missing m k F w).erase (enter m k F w) := by
       ext i
-      rw [missing,improve,if_pos h,mem_sdiff,mem_insert,mem_erase,mem_erase,missing,mem_sdiff]
+      rw [missing,improve,ite_eq_left h,mem_sdiff,mem_insert,mem_erase,mem_erase,missing,mem_sdiff]
       have : i ∈ top m k w → i ≠ leave m k F w :=
         fun e s => (leave_mem hf h).2 (s ▸ e)
       tauto
     rw [eq,card_erase_of_mem (show enter m k F w ∈ missing m k F w from (best_spec h k w).1)]
-  have eq : improve m k F w = F w := if_neg h
+  have eq : improve m k F w = F w := ite_eq_right h
   have z := not_nonempty_iff_eq_empty.mp h
   unfold missing at z ⊢
   simp [eq,z]
@@ -140,7 +144,7 @@ def partner (m k : ℕ) (F : Word → Cache) (w : Word) : Word :=
 theorem partner_invol (hk : 0 < k) (hf : Predictor m k F) (w : Word) :
     partner m k F (partner m k F w) = w := by
   by_cases h : (missing m k F w).Nonempty
-  · rw [partner,partner,if_pos h,if_pos ((missing_ne hk hf _ _ w).mpr h),enter_eq hk hf h,
+  · rw [partner,partner,ite_eq_left h,ite_eq_left ((missing_ne hk hf _ _ w).mpr h),enter_eq hk hf h,
       leave_eq hk hf h,swap_apply_left,swap_apply_right]
     have comm (x y : ℕ) (u : Word) : exchange k y x u = exchange k x y u := by
       induction u with

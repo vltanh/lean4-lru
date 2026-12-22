@@ -1,0 +1,38 @@
+{
+  "challenge_module": "Palomar.Challenge",
+  "solution_module": "Palomar.Solution",
+  "theorem_names": [
+    "Paging.stamp_cut",
+    "Paging.realizes_rule",
+    "Paging.exact_size",
+    "Paging.rank_comparison",
+    "Paging.ordinary_actual",
+    "Paging.dominance",
+    "Paging.hit_tail",
+    "Paging.quadratic",
+    "Paging.hit_chain",
+    "Paging.ordinary_quadratic",
+    "Paging.sharp_example",
+    "Paging.exact_frontier",
+    "Paging.full_history_entropy",
+    "Paging.full_history_lower",
+    "Paging.ordinary_entropy",
+    "Paging.ordinary_chain",
+    "Paging.entropy_coefficients",
+    "Paging.reconstruction_iff",
+    "Paging.pin_legal",
+    "Paging.fiber",
+    "Paging.posterior",
+    "Paging.strict_counterexample",
+    "Paging.amplified_fiber",
+    "Paging.arbitrary_factor",
+    "Paging.empty_lower"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

@@ -1,4 +1,8 @@
-import Lru.Initial
+module
+
+public import Lru.Initial
+
+@[expose] public section
 
 /-! An empty start. Sum all ordered distinct prefixes, retaining their
 common subprobability mass even when the controller randomizes. -/
@@ -7,11 +11,6 @@ open Finset
 noncomputable section
 variable {H S X : Type} [Fintype H] [Fintype S] [Fintype X] [DecidableEq X]
 variable {m : ℕ} {c : S → Finset X}
-
-structure Filling (m : ℕ) (c : S → Finset X) extends Demand S X c where
-  fill (s x z) : 0 < T s x z → (c z).card = min m (insert x (c s)).card
-
-def mass (n t : ℕ) (b : ℝ) := (n.descFactorial t : ℝ)*b^t
 
 /- Subprobability common to every hidden law. Only the probability
 floor b is needed. At t=m it is supported entirely on full caches. -/
@@ -63,7 +62,7 @@ theorem distinct_fill (D : ℕ → Filling m c) (law : H → X → ℝ)
       apply le_antisymm _ ((D t).nn ..)
       by_contra! pos
       apply ne
-      rw [(D t).fill _ _ _ pos,card_insert_of_not_mem nx,supp s e,min_eq_right ht]
+      rw [(D t).fill _ _ _ pos,card_insert_of_notMem nx,supp s e,min_eq_right ht]
     · intro i z
       rw [chain]
       apply sum_le_sum
@@ -72,8 +71,6 @@ theorem distinct_fill (D : ℕ → Filling m c) (law : H → X → ℝ)
       apply le_trans _ (sum_le_sum_of_subset_of_nonneg (subset_univ (c s)ᶜ)
         (fun x _ _ => mul_nonneg (pb.le.trans (lo i x)) ((D t).nn s x z)))
       exact sum_le_sum fun x _ => mul_le_mul_of_nonneg_right (lo i x) ((D t).nn ..)
-
-abbrev Full (m : ℕ) (c : S → Finset X) := {s : S // (c s).card = m}
 
 def restrict (D : Filling m c) : Demand (Full m c) X (fun s => c s.val) where
   T s x z := D.T s x z
@@ -99,7 +96,6 @@ theorem full_part (m : ℕ) (c : S → Finset X) (f : S → ℝ) (nn : ∀ s, 0 
     (∑ s : Full m c, f s) ≤ ∑ s, f s := by
   rw [← Fintype.sum_subtype_add_sum_subtype (fun s => (c s).card = m) f]
   exact le_add_of_nonneg_right (sum_nonneg fun s _ => nn _)
-
 
 omit [Fintype X] [DecidableEq X] in
 theorem full_sum (m : ℕ) (c : S → Finset X) (f : S → ℝ) (nn : ∀ s, 0 ≤ f s)
@@ -156,7 +152,6 @@ theorem chain_pos (D : ℕ → Filling m c) (law : H → X → ℝ)
   | succ t ih =>
     exact sum_nonneg fun y _ => mul_nonneg (ih y)
       (sum_nonneg fun x _ => mul_nonneg (lo ..) ((D t).nn ..))
-
 
 /-- Quantitative lower bound from empty, allowing arbitrary partial
 configurations. Only full configurations count toward the cap.

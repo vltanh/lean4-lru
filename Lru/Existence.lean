@@ -1,21 +1,22 @@
-import Lru.Families
-import Mathlib.Data.Prod.Lex
-import Mathlib.Data.Finset.Max
+module
+
+public import Lru.Families
+public import Mathlib.Order.Prod.Lex.Basic
+public import Mathlib.Data.Finset.Max
+
+@[expose] public section
 
 /-! A realization of the rule, so that the abstract collision results
 are not vacuous. The tie among residents with insufficient history may
 be resolved arbitrarily. -/
 namespace Lru
-def stamp (k x : ℕ) : Word → ℕ
-  | [] => 0
-  | a :: u => stamp k x u + if k ≤ (a :: u).count x then 1 else 0
 
 variable {m k x : ℕ}
 theorem stamp_zero (u : Word) (h : u.count x < k) : stamp k x u = 0 := by
   induction u with
   | nil => rfl
   | cons a u ih =>
-    rw [stamp, if_neg (not_le.mpr h), ih]
+    rw [stamp, ite_eq_right (not_le.mpr h), ih]
     · rw [List.count_cons] at h; omega
 
 theorem stamp_cut (p u : Word) (hk : 0 < k) :
@@ -33,18 +34,9 @@ theorem stamp_cut (p u : Word) (hk : 0 < k) :
     by_cases h : k ≤ u.count x
     · have hh : k ≤ (a::(p ++ u)).count x := by
         rw [List.count_cons, List.count_append]; omega
-      rw [if_pos hh]; omega
+      rw [ite_eq_left hh]; omega
     split <;> omega
 
-/-- Primary key is the Kth timestamp, or zero when absent. Secondary
-keys implement fewest requests and then the earliest first occurrence.
-The last component simply carries the victim label. -/
-abbrev Key := ℕ ×ₗ (ℕ ×ₗ (ℕ ×ₗ ℕ))
-def key (k : ℕ) (w : Word) (x : ℕ) : Key :=
-  toLex (stamp k x w, toLex (min k (w.count x), toLex (w.idxOf x, x)))
-def label (e : Key) := (ofLex (ofLex (ofLex e).2).2).2
-def victim (k : ℕ) (w : Word) (c : Cache) (h : c.Nonempty) : ℕ :=
-  label ((c.image (key k w)).min' (h.image _))
 theorem victim_spec (k : ℕ) (w : Word) (c : Cache) (h : c.Nonempty) :
     victim k w c h ∈ c ∧ ∀ y ∈ c, stamp k (victim k w c h) w ≤ stamp k y w := by
   obtain ⟨x,hx,he⟩ := Finset.mem_image.mp
@@ -57,17 +49,8 @@ theorem victim_spec (k : ℕ) (w : Word) (c : Cache) (h : c.Nonempty) :
   rw [← he] at le
   exact Prod.Lex.monotone_fst _ _ le
 
-def step (m k : ℕ) (w : Word) (c : Cache) (x : ℕ) : Cache :=
-  if x ∈ c then c
-  else if h : c.card = m ∧ c.Nonempty then
-    insert x (c.erase (victim k w c h.2))
-  else insert x c
-
-def play (m k : ℕ) (w : Word) : Cache :=
-  List.reverseRecOn (motive := fun _ => Cache) w ∅ (fun v y s => step m k v s y)
-
 @[simp] theorem play_step (w : Word) : play m k (w ++ [x]) = step m k w (play m k w) x :=
-  List.reverseRecOn_concat _ _ _ _
+  by unfold play; rw [List.reverseRecOn_concat]
 
 theorem play_bound (hm : 0 < m) (k : ℕ) (w : Word) : (play m k w).card ≤ m := by
   induction w using List.reverseRecOn with
@@ -112,7 +95,7 @@ def lru (hm : 0 < m) (hk : 0 < k) : Rule m k where
     split
     · assumption
     split <;> exact Finset.mem_insert_self _ _
-  hit := by intro w y hy; rw [play_step,step, if_pos hy]
+  hit := by intro w y hy; rw [play_step,step, ite_eq_left hy]
   only := by
     intro w y
     rw [play_step,step]

@@ -1,10 +1,14 @@
-import Lru.Constant
+module
+
+public import Lru.Constant
+
+@[expose] public section
 
 /-!
 # Ordinary LRU under independent requests
 
-This file collects the finite bounds in one interface. It uses the demand
-cache, product law and subset entropy of the pinned lean4-lru development.
+Costs use the demand
+cache, product law and subset entropy in bits.
 The cost inequalities are meaningful even at horizon zero.
 -/
 namespace Lru.Price
@@ -12,17 +16,6 @@ noncomputable section
 open Finset Real
 
 variable {I : Type} [DecidableEq I] [Fintype I] {p : I → ℝ} {k : ℕ}
-
-/-- The general upper bound, with entropy in bits. -/
-def generalFactor (k : ℕ) (h : ℝ) : ℝ :=
-  min (k : ℝ) (min (6*(1+h)) (16+7/2*(h*log 2)))
-
-/-- The factor Φ in the main theorem. Read the cases in order. -/
-def entropyFactor (p : I → ℝ) (k : ℕ) : ℝ :=
-  if k = 1 ∨ Fintype.card I ≤ k then 1
-  else if k = 2 then 2 - (Two.square p)^2
-  else if subsetEntropy p k ≤ 2/3 then 1 + subsetEntropy p k
-  else generalFactor k (subsetEntropy p k)
 
 /-- A single finite-horizon estimate, its universal bound, and the class
 where a coefficient of one suffices. Both policies start empty. -/
@@ -79,12 +72,6 @@ theorem uniform_comparison (size : Fintype.card I = k+1)
     L ≤ entropyFactor p k * O := by
   exact ⟨uniform_entropy size, ordinary_sharp size two N long,
     (ordinary_entropy (upos k) (unorm size) (by omega : 0 < k) N).1⟩
-
-/-- Constants valid on the union of the small-capacity and low-entropy cases. -/
-def restrictedCoefficients : Set ℝ := {C | ∀ (J : Type) [DecidableEq J] [Fintype J]
-    (p : J → ℝ), (∀ i, 0 < p i) → ∑ i, p i = 1 → ∀ (k : ℕ) (hk : 0 < k) (N : ℕ),
-    (k ≤ 2 ∨ subsetEntropy p k ≤ 2/3) →
-    avg p N (LRU k) ≤ C*(1+subsetEntropy p k)*avg p N (OPT hk)}
 
 /-- Separate the exact restricted coefficient from the bounds on the
 unrestricted optimum. -/

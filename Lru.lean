@@ -1,15 +1,17 @@
-import Lru.Amplification
-import Lru.Lower
-import Lru.Numbers
-import Lru.Learning
-import Lru.History
-import Lru.Entropy
-import Lru.Initial
-import Lru.Counterexample
-import Lru.Accounting
-import Lru.Filling
-import Lru.Width
-import Lru.OrdinaryLRU
-import Lru.Rank
-import Lru.Posterior
-import Lru.HitRate
+module
+
+public import Lru.Amplification
+public import Lru.Lower
+public import Lru.Numbers
+public import Lru.Learning
+public import Lru.History
+public import Lru.Entropy
+public import Lru.Initial
+public import Lru.Counterexample
+public import Lru.Accounting
+public import Lru.Filling
+public import Lru.Width
+public import Lru.OrdinaryLRU
+public import Lru.Rank
+public import Lru.Posterior
+public import Lru.HitRate

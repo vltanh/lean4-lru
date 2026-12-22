@@ -1,4 +1,9 @@
-import Lru.Offline
+module
+
+public import Lru.Offline
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -16,12 +21,12 @@ theorem av_seen (i : I) (n : ℕ) : avg p n (seen i) = 1-(1-p i)^n := by
         if j=i then 1 else 1-(1-p i)^n := by
       by_cases h : j=i
       · subst j;simpa [seen] using av_const p n hn 1
-      simpa [seen,h,Ne.symm h] using ih
+      simpa [seen,h,Ne.symm h] using! ih
     rw [avg,← sum_erase_add _ _ (mem_univ i)]
     have b : (∑ j ∈ univ.erase i, p j * avg p n (fun w => seen i (j::w))) =
         ∑ j ∈ univ.erase i, p j * (1-(1-p i)^n) :=
-      sum_congr rfl fun j hj => by rw [a,if_neg (mem_erase.mp hj).1]
-    rw [b,← sum_mul,sum_erase_eq_sub (mem_univ i),hn,a,if_pos rfl,pow_succ]
+      sum_congr rfl fun j hj => by rw [a,ite_eq_right (mem_erase.mp hj).1]
+    rw [b,← sum_mul,sum_erase_eq_sub (mem_univ i),hn,a,ite_eq_left rfl,pow_succ]
     ring
 
 include hp hn in
@@ -39,7 +44,7 @@ theorem distinct_lower (d : ℕ) {θ : ℝ} (ht : θ ≤ d) :
   have r : p i ≤ 1 := (single_le_sum (f:=p) (fun i _ => (hp i).le) (mem_univ i)).trans hn.le
   apply (pow_le_pow_left₀ (sub_nonneg.mpr r) (show 1-p i ≤ exp (-p i) by
     linarith [add_one_le_exp (-p i)]) d).trans
-  rw [← exp_nat_mul,mul_comm]
+  rw [← exp_natCast_mul,mul_comm]
   exact exp_le_exp.mpr (mul_le_mul_of_nonpos_left ht (neg_nonpos.mpr (hp i).le))
 
 include hp hn in
@@ -51,7 +56,7 @@ theorem balance (H : Finset I) (hk : 0 < H.card) (room : H.card < Fintype.card I
       have v : Tendsto (fun t => y p t i) atTop (𝓝 0) :=
         Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr (hp i)))
       simpa using (tendsto_const_nhds (x:=(1:ℝ))).sub v
-    simpa [g] using tendsto_finset_sum univ (fun i _ => a i)
+    simpa [g] using tendsto_finsetSum univ (fun i _ => a i)
   have small : g 1 ≤ (H.card:ℝ) := by
     have h : g 1 ≤ ∑ i, p i := sum_le_sum fun i _ => by
       unfold y; rw [mul_one]; linarith [add_one_le_exp (-p i)]
@@ -60,7 +65,7 @@ theorem balance (H : Finset I) (hk : 0 < H.card) (room : H.card < Fintype.card I
     (show (H.card:ℝ) < Fintype.card I by exact_mod_cast room)).and (eventually_ge_atTop 1)).exists
   have cg : Continuous g := by
     unfold g y
-    exact continuous_finset_sum _ fun i _ => continuous_const.sub
+    exact continuous_finsetSum _ fun i _ => continuous_const.sub
       (Real.continuous_exp.comp (continuous_const.mul continuous_id))
   obtain ⟨t,ht,eq⟩ := intermediate_value_Icc hT cg.continuousOn
     (show (H.card:ℝ) ∈ Set.Icc (g 1) (g T) from ⟨small,big⟩)

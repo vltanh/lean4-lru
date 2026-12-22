@@ -1,4 +1,9 @@
-import Lru.Paging
+module
+
+public import Lru.Paging
+
+@[expose] public section
+
 namespace Lru.Barrier
 noncomputable section
 open Finset
@@ -34,8 +39,6 @@ theorem unique_core (core : H → Finset X) (inj : Function.Injective core)
   · obtain ⟨j,hj⟩ := ex
     exact ⟨j,fun i h g => inj ((ident i h g).trans hj.symm)⟩
   exact ⟨Classical.arbitrary H,fun i h g => (ex ⟨i,ident i h g⟩).elim⟩
-
-def outside (n m : ℕ) (b : ℝ) := ((n-m : ℕ) : ℝ) * b
 
 omit [Nonempty S] [Fintype H] [Nonempty H] in
 /-- A cache already missing a member of the core cannot repair this
@@ -130,10 +133,10 @@ theorem decoder (D : Demand S X c) (core : H → Finset X) (inj : Function.Injec
       split
       next good =>
         have lost : ¬core i ⊆ c z := fun e => (mem_erase.mp hi).1 (unique i good e)
-        simp only [bad,if_neg lost,mul_one]
+        simp only [bad,ite_eq_right lost,mul_one]
         exact sub ..
       exact le_rfl
-    push_neg at nz
+    push Not at nz
     have z0 : U s z = 0 := sum_eq_zero fun x hx => by
       rw [le_antisymm (nz x hx) (D.nn ..),mul_zero]
     rw [z0,mul_zero]
@@ -142,8 +145,8 @@ theorem decoder (D : Demand S X c) (core : H → Finset X) (inj : Function.Injec
   apply sum_le_sum
   intro i _
   by_cases good : core i ⊆ c s
-  · simp only [g,if_pos good,mul_assoc,le_refl]
-  simp only [g,if_neg good,mul_assoc,← mul_sum,un]
+  · simp only [g,ite_eq_left good,mul_assoc,le_refl]
+  simp only [g,ite_eq_right good,mul_assoc,← mul_sum,un]
   exact mul_le_mul_of_nonneg_left (persist D core hm lo pb i s good) (st.pos i s)
 
 end

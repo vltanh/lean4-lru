@@ -1,4 +1,9 @@
-import Lru.Elastic
+module
+
+public import Lru.Elastic
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology

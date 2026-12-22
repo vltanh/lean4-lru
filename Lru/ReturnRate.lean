@@ -1,4 +1,9 @@
-import Lru.Returns
+module
+
+public import Lru.Returns
+
+@[expose] public section
+
 namespace Lru.Price.Two
 noncomputable section
 open Finset
@@ -8,7 +13,6 @@ variable {I : Type} [DecidableEq I] [Fintype I]
 def reward (p : I → ℝ) (w : List I) : ℝ := ∑ i, p i * bonus i w
 def charge (p : I → ℝ) (w : List I) : ℝ := ∑ x, p x * step x w
 def gain (p : I → ℝ) (w : List I) : ℝ := ∑ x, p x * reward p (x::w)
-def square (p : I → ℝ) := ∑ i, p i ^ 2
 def pairs (p : I → ℝ) (b : I) := ∑ a, p a * (if a=b then 0 else 1-p b-p a)
 def rate (p : I → ℝ) (b : I) := pairs p b / (1-p b)
 
@@ -30,12 +34,12 @@ include hp hn in
 theorem bounded (b : I) : 0 ≤ pairs p b ∧ pairs p b ≤ (1-p b)^2 := by
   have h : pairs p b + ∑ i ∈ univ.erase b, p i ^ 2 = (1-p b)^2 := by
     unfold pairs
-    rw [← sum_erase_add _ _ (mem_univ b),if_pos rfl,mul_zero,add_zero,← sum_add_distrib]
+    rw [← sum_erase_add _ _ (mem_univ b),ite_eq_left rfl,mul_zero,add_zero,← sum_add_distrib]
     have t : ∑ i ∈ univ.erase b, p i = 1-p b :=
       eq_sub_of_add_eq ((sum_erase_add _ _ (mem_univ b)).trans hn)
     calc
       _ = ∑ i ∈ univ.erase b, p i*(1-p b) := sum_congr rfl (fun i hi => by
-        rw [if_neg (mem_erase.mp hi).1];ring)
+        rw [ite_eq_right (mem_erase.mp hi).1];ring)
       _ = _ := by rw [← sum_mul,t,sq]
   constructor
   · apply sum_nonneg
@@ -57,7 +61,7 @@ include hn in
 theorem initial (b : I) : charge p [b] = 1-p b ∧ gain p [b] = 1-p b := by
   have e : ∑ i, p i*(if i ≠ b then (1:ℝ) else 0) = 1-p b := by
     rw [← sum_erase_add _ _ (mem_univ b)]
-    simp only [ne_eq,not_true_eq_false,if_false,mul_zero,add_zero]
+    simp only [ne_eq,not_true_eq_false,ite_false,mul_zero,add_zero]
     refine (sum_congr rfl (g:=p) (fun i hi => by simp [(mem_erase.mp hi).1])).trans ?_
     exact eq_sub_of_add_eq ((sum_erase_add _ _ (mem_univ b)).trans hn)
   constructor
@@ -79,11 +83,27 @@ theorem fixed {a b : I} (ne : a ≠ b) (w : List I) :
     · simp [g,step,outside,other,ne]
     simp [step,outside,other,ne,h,g,Ne.symm g]
   unfold charge
-  simp only [t,sum_sub_distrib,hn,sum_ite_eq',mem_univ,if_true]
+  simp only [t,sum_sub_distrib,hn,sum_ite_eq',mem_univ,ite_true]
 
 theorem repeat_eq (p : I → ℝ) (b : I) (w : List I) :
     charge p (b::b::w) = charge p (b::w) ∧ gain p (b::b::w) = gain p (b::w) := by
-  simp [charge,step,outside,other,gain,reward,bonus,back,pending,marked,safe,ready]
+  have h (x : I) : outside x (b::b::w) = outside x (b::w) := by
+    simp [outside, other]
+  have s : safe (b::b::w) = safe (b::w) := by simp [safe, ready]
+  have a (i : I) : back i (b::b::w) = back i (b::w) := by simp [back, other]
+  constructor
+  · unfold charge
+    apply sum_congr rfl
+    intro x _
+    by_cases hx : outside x (b::w) <;> simp [step, h, hx]
+  unfold gain reward
+  apply sum_congr rfl
+  intro x _
+  apply congrArg (p x * ·)
+  apply sum_congr rfl
+  intro i _
+  by_cases hi : back i (b::w) <;> by_cases hx : outside x (b::w) <;>
+    by_cases hs : safe (b::w) <;> simp [bonus, pending, marked, a, s, h, hi, hx, hs]
 
 theorem return_eq (p : I → ℝ) {a b : I} (ne : a ≠ b) (w : List I) :
     gain p (b::a::w) = (if starts b w then p b else 0)*charge p (b::a::w) := by
@@ -97,7 +117,7 @@ theorem return_eq (p : I → ℝ) {a b : I} (ne : a ≠ b) (w : List I) :
         if i=b then p i*(if starts b w then step x (b::a::w) else 0) else 0 := by
       by_cases h : i=b <;> by_cases g : starts b w <;>
         simp [bonus,back,other,ne,h,pending,marked,safe,ready,g,step]
-    simp only [v,sum_ite_eq',mem_univ,if_true]
+    simp only [v,sum_ite_eq',mem_univ,ite_true]
   rw [eq]
   split <;> ring
 
@@ -149,12 +169,12 @@ theorem history (b : I) (lt : p b < 1) (n : ℕ) {d : ℝ} (ld : d ≤ 1) :
           avg p n (fun w => gain p (b::a::w)) := by
       by_cases ne : a=b
       · subst a
-        simp only [if_true,mul_zero,add_zero,(repeat_eq p b _).1,(repeat_eq p b _).2]
+        simp only [ite_true,mul_zero,add_zero,(repeat_eq p b _).1,(repeat_eq p b _).2]
         exact ih
-      simp only [if_neg ne,add_zero,fixed hn ne,av_const p n hn]
+      simp only [ite_eq_right ne,add_zero,fixed hn ne,av_const p n hn]
       linarith only [gain_fixed hp hn ne n]
     have g := sum_le_sum (s:=univ) (fun a _ => mul_le_mul_of_nonneg_left (one a) (hp a).le)
-    simp only [mul_add,sum_add_distrib,mul_ite,mul_zero,sum_ite_eq',mem_univ,if_true] at g
+    simp only [mul_add,sum_add_distrib,mul_ite,mul_zero,sum_ite_eq',mem_univ,ite_true] at g
     rw [avg,avg]
     have u : (∑ a, p a * (d * avg p n (fun w => charge p (b::a::w)))) =
         d * ∑ a, p a * avg p n (fun w => charge p (b::a::w)) := by

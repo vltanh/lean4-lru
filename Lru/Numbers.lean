@@ -1,9 +1,13 @@
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 namespace Lru.Numbers
 noncomputable section
@@ -26,9 +30,12 @@ theorem powers :
   simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat] at cf cg ch
   unfold w z
   rw [div_pow,div_pow]
-  refine ⟨(le_div_iff₀ (by positivity)).mpr ?_,(div_le_iff₀ (by positivity)).mpr ?_,
-    (div_le_iff₀ (by positivity)).mpr ?_⟩
-  all_goals linarith only [cf,cg,ch]
+  have hd : 0 < (20512:ℝ)^102560 := by positivity
+  generalize (20512:ℝ)^102560 = d at hd cf cg ch ⊢
+  generalize (20511:ℝ)^102560 = x at cf cg ⊢
+  generalize (20507:ℝ)^102560 = y at ch ⊢
+  refine ⟨(le_div_iff₀ hd).mpr ?_, (div_le_iff₀ hd).mpr ?_, (div_le_iff₀ hd).mpr ?_⟩
+  all_goals linarith only [cf, cg, ch]
 
 
 def A := 1 - 31*w - 4096*z

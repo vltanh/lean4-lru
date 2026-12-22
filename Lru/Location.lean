@@ -1,4 +1,9 @@
-import Lru.Scales
+module
+
+public import Lru.Scales
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -33,7 +38,7 @@ theorem location (hk : 2 ≤ H.card) (pt : 0 < θ) (bal : ∑ i ∈ H, y p θ i 
   have pi := hp i
   have pr : 0 < r := div_pos (hp j) pi
   have lr : r ≤ 1 := (div_le_one pi).mpr (le i hi)
-  have ur : x = r*u := by unfold x r u;field_simp;ring
+  have ur : x = r*u := by unfold x r u;field_simp
   have hu : x ≤ u := mul_le_mul_of_nonneg_right (le i hi) pt.le
   have e : r*(log 2 + log (1/r)/2) ≤ a :=
     binary_entropy (i:=i) (j:=j) hp (fun h => hj (h ▸ hi)) hk (le i hi)

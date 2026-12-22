@@ -1,4 +1,9 @@
-import Lru.Direct
+module
+
+public import Lru.Direct
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -12,7 +17,7 @@ theorem credit_block (n d : ℕ) {b : ℝ}
     (bd : b ≤ avg p d distinct - k) (cap : b ≤ 2*(k:ℝ)) :
     (n:ℝ)*b + d*(min (k:ℝ) (avg p n (OPT hk))/3) ≤ d*avg p n (OPT hk) := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     have z := off_nn hp hn hk n
     have e := av_mono p n _ _ hp (compulsory hk)
     have nk : 0 ≤ (k:ℝ) := Nat.cast_nonneg _
@@ -64,8 +69,8 @@ theorem interpolate (n : ℕ) {t : ℝ} (pt : 0 ≤ t) {w : ℝ} (small : w ≤ 
     have m := pow_le_pow_left₀ (sub_nonneg.mpr u) (show 1-p i ≤ exp (-p i) by
       linarith [add_one_le_exp (-p i)]) d
     have q := mul_le_mul m (show 1-p i*r ≤ exp (-p i*r) by linarith [add_one_le_exp (-p i*r)])
-      (sub_nonneg.mpr (mul_le_one₀ u a b)) (by positivity)
-    rw [← exp_nat_mul,← exp_add,show (d:ℝ)* -p i + -p i*r = -p i*t by unfold r;ring] at q
+      (sub_nonneg.mpr ((mul_le_of_le_one_left a u).trans b)) (by positivity)
+    rw [← exp_natCast_mul,← exp_add,show (d:ℝ)* -p i + -p i*r = -p i*t by unfold r;ring] at q
     rw [pow_succ]
     unfold y; linarith only [q]
   let cost := avg p n (OPT hk)-min (k:ℝ) (avg p n (OPT hk))/3
@@ -122,18 +127,18 @@ theorem with_first (H : Finset I) (w : List I) (i : I) :
   · have e : insert i w.toFinset ∩ H = insert i (w.toFinset ∩ H) := by
       ext j;by_cases hj : j=i <;> simp [hj,hi]
     unfold firstHead LRU distinct
-    rw [if_pos hi,again,List.toFinset_cons,e]
+    rw [ite_eq_left hi,again,List.toFinset_cons,e]
     by_cases a : i ∈ w
     · rw [insert_eq_of_mem (List.mem_toFinset.mpr a),
         insert_eq_of_mem (mem_inter.mpr ⟨List.mem_toFinset.mpr a,hi⟩)]
       linarith
-    rw [card_insert_of_not_mem (by simp [a]),card_insert_of_not_mem (by simp [a])]
+    rw [card_insert_of_notMem (by simp [a]),card_insert_of_notMem (by simp [a])]
     push_cast;linarith
   have e : firstHead H (i::w) = firstHead H w := by
     unfold firstHead;rw [List.toFinset_cons]
     congr 2
     ext j;by_cases hj : j=i <;> simp [hj,hi]
-  rw [e,if_neg hi]
+  rw [e,ite_eq_right hi]
   linarith [next_le H.card i w]
 
 variable {H : Finset I} {θ : ℝ}

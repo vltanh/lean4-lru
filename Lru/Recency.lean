@@ -1,4 +1,8 @@
-import Lru.Potential
+module
+
+public import Lru.Potential
+
+@[expose] public section
 
 /-!
 Identify the chronological one-stamp predictor and demand cache with
@@ -48,7 +52,7 @@ theorem gap_ahead (m : ℕ) (i : Fin n) (v : List (Fin n)) (hi : i ∈ v)
       simp [out,gate,none_ahead,card_image_of_injective _ Fin.val_injective]
     have u := (List.mem_cons.mp hi).resolve_left (Ne.symm eq)
     have ij : i.val ≠ j.val := fun e => eq (Fin.ext e.symm)
-    rw [if_neg eq,ih u _ (by simp [out,Ne.symm eq]),ahead_step (in_chron.mpr u) ij]
+    rw [ite_eq_right eq,ih u _ (by simp [out,Ne.symm eq]),ahead_step (in_chron.mpr u) ij]
     have e : (insert j s).image Fin.val ∪ ahead 1 (chron v) i.val =
         s.image Fin.val ∪ insert j.val (ahead 1 (chron v) i.val) := by
       rw [image_insert]; ext; simp
@@ -68,7 +72,7 @@ theorem ordinary_path (m : ℕ) (v : List (Fin n)) :
       by_cases l : (ahead 1 (chron v) i.val).card < m
       · simp [cost,h,in_chron,l,not_le.mpr l]
       simp [cost,h,in_chron,l,le_of_not_gt l]; ring
-    rw [gap_first m i ∅ v h,card_insert_of_not_mem (by simpa using h)]
+    rw [gap_first m i ∅ v h,card_insert_of_notMem (by simpa using h)]
     simp [cost,in_chron,h]; ring
 
 theorem ordinary_mean (p : Fin n → ℝ) (m t : ℕ) :
@@ -109,7 +113,7 @@ theorem flat_score {r : ℝ} (const : ∀ i, p i = r) {c : Cache} (sub : c ⊆ r
   rw [← nsmul_eq_mul,← sum_const]
   apply sum_congr rfl
   intro i hi
-  rw [extend,dif_pos (mem_range.mp (sub hi)),const]
+  rw [extend,dite_eq_left (mem_range.mp (sub hi)),const]
 
 /-- Every history length has exactly the same expected demand cost for
 uniform requests, including the initial fill. -/

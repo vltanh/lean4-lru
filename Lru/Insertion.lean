@@ -1,4 +1,9 @@
-import Lru.Chord
+module
+
+public import Lru.Chord
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -78,16 +83,15 @@ theorem one_exact (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
         (((d.const_mul q).exp).const_mul z),?_⟩
       have e : w t ≤ C * (exp (q*t)/A) := (bank_le hp u H pt.le).trans
         (mul_le_mul_of_nonneg_left (early_prob hp ht bal sub hj small pt.le lt.le) pc.le)
-      have x : b*(C*(exp (q*t)/A)) = z*(exp (q*t)*q) := by unfold z;field_simp;ring
+      have x : b*(C*(exp (q*t)/A)) = z*(exp (q*t)*q) := by unfold z;field_simp
       linarith only [base t _ pt (before_cut pq pt lt.le),mul_le_mul_of_nonneg_left e pb,x])
   have init : v 0 = V p (inc p H u j) n ∅ := zeroB ..
   have start : w 0 = 0 := bank_zero u H hk
-  dsimp only at early
   rw [start,mul_zero,mul_zero,exp_zero,mul_one,r0,init] at early
   have coeff : θ*(r*C+z*(exp (q*θ)-1)) = C*capRate (q*θ) := by
     change θ*(r*C+z*A)=_
     unfold z b slopeQ r capRate
-    field_simp;ring
+    field_simp
   change θ*_ ≤ C*min (q*θ) (capRate (q*θ))
   rw [mul_min_of_nonneg _ _ pc.le]
   refine le_min ?_ ?_
@@ -101,7 +105,6 @@ theorem one_exact (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
           intro t lt _;exact ⟨_,(vd t).add ((wd t).const_mul _),base t q lt (occ_le _)⟩)
       have m : w y ≤ C := (bank_le hp u H hy).trans
         (mul_le_of_le_one_right pc.le (D01 p hp u H.card hy).2)
-      dsimp only at e
       rw [start,mul_zero,add_zero] at e
       exact e.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left m pq.le))
     rw [← init]

@@ -1,4 +1,9 @@
-import Lru.Ordinary
+module
+
+public import Lru.Ordinary
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -26,7 +31,7 @@ include hk size in
 theorem spare (w : List I) : ∃ e, e ∉ phase k w := by
   have h : (phase k w).card < (univ : Finset I).card := by
     rw [card_univ,size];exact (phase_cap hk w).trans_lt (by omega)
-  obtain ⟨x,_,hx⟩ := exists_mem_not_mem_of_card_lt_card h
+  obtain ⟨x,_,hx⟩ := exists_mem_notMem_of_card_lt_card h
   exact ⟨x,hx⟩
 
 include size in
@@ -39,15 +44,15 @@ theorem serve {w : List I} {m z : ℕ} {c : Finset I} (e x : I) (ne : x ≠ e)
   · have mem : e ∈ c := by
       by_contra g
       have t := card_le_univ (insert x (insert e c))
-      rw [card_insert_of_not_mem (by simp [h,ne]),card_insert_of_not_mem g,eq,size] at t
+      rw [card_insert_of_notMem (by simp [h,ne]),card_insert_of_notMem g,eq,size] at t
       omega
     refine ⟨_,_,r.evict h eq mem,?_⟩
-    rw [if_pos mem] at credit
-    rw [card_insert_of_not_mem (by simp [h]),card_erase_of_mem mem,if_neg (by simp [Ne.symm ne])]
+    rw [ite_eq_left mem] at credit
+    rw [card_insert_of_notMem (by simp [h]),card_erase_of_mem mem,ite_eq_right (by simp [Ne.symm ne])]
     have := card_pos.mpr ⟨e,mem⟩
     omega
   refine ⟨_,_,r.fill h lt,?_⟩
-  rw [card_insert_of_not_mem h]
+  rw [card_insert_of_notMem h]
   simp only [mem_insert,Ne.symm ne,false_or]
   omega
 
@@ -63,13 +68,13 @@ theorem track (w : List I) (e : I) (he : e ∉ phase k w) :
     rw [turns]
     split
     next h =>
-      rw [if_pos h,mem_singleton] at he
+      rw [ite_eq_left h,mem_singleton] at he
       obtain ⟨a,ha⟩ := spare hk size w
       obtain ⟨c,m,r,d⟩ := ih a ha
       apply serve size e x (Ne.symm he) r
       split_ifs <;> omega
     next h =>
-      rw [if_neg h,mem_insert,not_or] at he
+      rw [ite_eq_right h,mem_insert,not_or] at he
       obtain ⟨c,m,r,d⟩ := ih e he.2
       exact serve size e x (Ne.symm he.1) r d
 
@@ -114,15 +119,15 @@ theorem debt_step (w : List I) (x : I) :
   by_cases hx : x ∈ phase k w
   · simp [debt,phase,turns,insert_eq_of_mem hx,hx,not_lt.mpr h]
   unfold debt
-  rw [turns,phase,card_insert_of_not_mem hx,if_neg hx]
+  rw [turns,phase,card_insert_of_notMem hx,ite_eq_right hx]
   rcases h.eq_or_lt with e|l
-  · rw [e,if_pos (by omega),if_pos (by omega),card_singleton]
+  · rw [e,ite_eq_left (by omega),ite_eq_left (by omega),card_singleton]
     unfold potential
     rw [Nat.add_sub_cancel,Nat.add_sub_cancel_left]
     push_cast
     rw [log_one]
     linarith
-  rw [if_neg (by omega),if_neg (by omega),card_insert_of_not_mem hx]
+  rw [ite_eq_right (by omega),ite_eq_right (by omega),card_insert_of_notMem hx]
   push_cast
   linarith [pot_step l]
 end

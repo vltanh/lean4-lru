@@ -1,16 +1,15 @@
-import Lru.Lower
+module
+
+public import Lru.Lower
+
+@[expose] public section
+
 namespace Lru.Barrier
 open Finset
 noncomputable section
 variable {H S X : Type} [Fintype H] [Fintype S] [Fintype X]
 variable [Nonempty H] [DecidableEq X]
 variable {c : S → Finset X}
-
-/-- Evolution of a full cache started independently of the hot set. -/
-def chain (D : ℕ → Demand S X c) (law : H → X → ℝ) (μ : S → ℝ) :
-    ℕ → H → S → ℝ
-  | 0, _, s => μ s
-  | t+1, i, z => ∑ s, chain D law μ t i s * kernel (D t) law i s z
 
 /-- The true process may still be partially empty. R is its unconditioned
 mass on the full configurations only, starting at request m. Extra mass

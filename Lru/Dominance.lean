@@ -1,4 +1,8 @@
-import Lru.Improve
+module
+
+public import Lru.Improve
+
+@[expose] public section
 
 /-!
 Stochastic dominance for the ranked prediction sets at each fixed time.
@@ -9,11 +13,6 @@ namespace Lru.Exchange
 noncomputable section
 open Finset Equiv Rank Price
 variable {k m n j : ℕ} {p : Fin n → ℝ} {F : Word → Cache} {U : Cache → ℝ}
-
-/-- Replacing a page by one at least as probable cannot lower this utility. -/
-def Increasing (p : Fin n → ℝ) (U : Cache → ℝ) : Prop :=
-  ∀ (s : Cache) (a b : ℕ), s ⊆ range n → a < n → a ∉ s → b ∈ s → extend p b ≤ extend p a →
-    U s ≤ U (insert a (s.erase b))
 
 theorem oriented (hk : 0 < k) (hp : ∀ i, 0 < p i) (hf : Predictor m k F)
     (up : Increasing p U) (w : Word) (hw : w.toFinset ⊆ range n) (lt : U (improve m k F w) < U (F w)) :
@@ -28,16 +27,16 @@ theorem oriented (hk : 0 < k) (hp : ∀ i, 0 < p i) (hf : Predictor m k F)
     let v := partner m k F w
     have hv : (missing m k F v).Nonempty := by
       unfold v
-      rw [partner,if_pos h]
+      rw [partner,ite_eq_left h]
       exact (missing_ne hk hf _ _ w).mpr h
     have high : extend p (leave m k F v) ≤ extend p (enter m k F v) := by
       unfold v
-      rw [partner,if_pos h,leave_eq hk hf h,enter_eq hk hf h,swap_apply_left,swap_apply_right]
+      rw [partner,ite_eq_left h,leave_eq hk hf h,enter_eq hk hf h,swap_apply_left,swap_apply_right]
       exact low.le
     have ord := above (enter_mem hv).1
       (List.mem_toFinset.mp (hf.subset v (leave_mem hf hv).1)) (leave_mem hf hv).2
     have z : mass (extend p) (partner m k F v) ≤ mass (extend p) v := by
-      rw [partner,if_pos hv]
+      rw [partner,ite_eq_left hv]
       exact likelihood hk (extend_pos hp) high ord
     unfold v at z
     rwa [partner_invol hk hf] at z
@@ -112,13 +111,11 @@ theorem dominance (hp : ∀ i, 0 < p i) (hj : 0 < j) (le : j ≤ k)
     mean p t (fun w => U (top m j w)) ≤ mean p t (fun w => U (top m k w)) :=
   maximize (hj.trans_le le) hp (ranked hj le m) up t
 
-def score (p : Fin n → ℝ) (c : Cache) := ∑ i ∈ c, extend p i
-
 theorem score_inc (p : Fin n → ℝ) : Increasing p (score p) := by
   intro s a b _ _ ha hb le
   unfold score
   rw [sum_insert (fun e => ha (mem_erase.mp e).2 : a ∉ s.erase b)]
-  exact (add_sum_erase _ _ hb).symm.le.trans (add_le_add_right le _)
+  exact (add_sum_erase _ _ hb).symm.le.trans (add_le_add_left le _)
 
 theorem compose {g : ℝ → ℝ} (up : Increasing p U) (hg : Monotone g) :
     Increasing p (fun c => g (U c)) :=

@@ -1,5 +1,9 @@
-import Lru.Deterministic
-import Lru.Comparison
+module
+
+public import Lru.Deterministic
+public import Lru.Comparison
+
+@[expose] public section
 
 /-! For two slots a miss surrounded by returns leaves one unit of slack
 in the deterministic competitive bound. Words are newest first. -/
@@ -54,7 +58,7 @@ theorem no_other {b : I} {w : List I} (e : other b w = none) :
   | nil => simp
   | cons a v ih =>
     by_cases h : a=b
-    · simp only [other,if_pos h] at e
+    · simp only [other,ite_eq_left h] at e
       exact fun i hi => (List.mem_cons.mp hi).elim (fun g => g.trans h) (ih e i)
     simp [other,h] at e
 
@@ -64,7 +68,7 @@ theorem other_second {b x : I} {w : List I} (e : other b w = some x) :
   | nil => simp [other] at e
   | cons a v ih =>
     by_cases h : a=b
-    · rw [other,if_pos h] at e
+    · rw [other,ite_eq_left h] at e
       refine ⟨List.mem_cons_of_mem _ (ih e).1,?_⟩
       intro s sub inst
       rw [gap]
@@ -95,7 +99,7 @@ theorem upper [Fintype I] (x : I) (w : List I) :
         · simp [e,gap,gate]
         have a : other b w = some x := by simpa [outside,e] using h
         obtain ⟨m,z⟩ := other_second a
-        exact ⟨List.mem_cons_of_mem _ m, by rw [gap,if_neg (Ne.symm e)];exact z _ (by simp)⟩
+        exact ⟨List.mem_cons_of_mem _ m, by rw [gap,ite_eq_right (Ne.symm e)];exact z _ (by simp)⟩
       unfold LRU distinct
       rw [again,List.toFinset_cons,insert_eq_of_mem (List.mem_toFinset.mpr g.1),g.2,zero_add,add_zero]
 
@@ -118,7 +122,7 @@ theorem special (r : Run 2 w c m) (hx : x ∈ c) (g : outside x w) :
   | nil => rfl
   | cons b v =>
     obtain ⟨ne,no⟩ := (show x ≠ b ∧ other b v ≠ some x from g)
-    rw [bonus,if_neg]
+    rw [bonus,ite_eq_right]
     cases v with
     | nil => exact (ne (by simpa using Split.run_mem r hx)).elim
     | cons a u =>
@@ -162,10 +166,10 @@ theorem new_miss (r : Run 2 (x::w) c (m+1)) (h : bill w + pending w ≤ 2*(m:ℝ
         | cons a u =>
           have nx : a ≠ x := by rintro rfl;simp [other,ne] at no
           simp [safe,ready,Ne.symm ne,starts,nx]
-    rw [reserve,if_neg ns]
-    rw [step,if_pos ex] at base
+    rw [reserve,ite_eq_right ns]
+    rw [step,ite_eq_left ex] at base
     linarith
-  rw [step,if_neg ex] at base
+  rw [step,ite_eq_right ex] at base
   unfold reserve;split <;> linarith
 
 theorem cover_run (r : Run 2 w c m) : covers w c m := by
@@ -178,7 +182,7 @@ theorem cover_run (r : Run 2 w c m) : covers w c m := by
     constructor
     · rw [bill]
       by_cases ex : outside i v
-      · rw [special r hi ex,step,if_pos ex]
+      · rw [special r hi ex,step,ite_eq_left ex]
         have t := ih.2 i hi ex
         unfold reserve at t
         simp only [pending,marked,ex,true_and]
@@ -205,9 +209,9 @@ theorem cover_run (r : Run 2 w c m) : covers w c m := by
               have jy : j=y := (List.mem_cons.mp jt).elim id (no_other none j)
               subst y
               simp [outside,other,ne] at gj
-          rw [bonus,if_neg h]
-        rw [bill,q,step,if_neg (by simp [outside]),add_zero,add_zero]
-        simpa [reserve,safe,ready] using z
+          rw [bonus,ite_eq_right h]
+        rw [bill,q,step,ite_eq_right (by simp [outside]),add_zero,add_zero]
+        simpa [reserve,safe,ready] using! z
       have ja : j ≠ a := by
         have ng : other i (a::u) ≠ some j := g.2
         intro t

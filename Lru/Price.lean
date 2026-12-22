@@ -1,4 +1,9 @@
-import Lru.Location
+module
+
+public import Lru.Location
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -11,6 +16,7 @@ theorem pade {x : ℝ} (px : 0 ≤ x) :
       intro t _ _
       have a := hasDerivAt_id' t
       refine ⟨_,(((a.const_mul 2).const_sub 2).add (a.mul a)).mul a.exp,?_⟩
+      simp only [Pi.add_apply, Pi.mul_apply]
       linarith only [mul_nonneg (sq_nonneg t) (exp_pos t).le])
     simpa using e
   have d1 (z : ℝ) (hz : 0 ≤ z) : 6+2*z ≤ (6-4*z+z*z)*exp z := by
@@ -18,6 +24,7 @@ theorem pade {x : ℝ} (px : 0 ≤ x) :
       intro t pt _
       have a := hasDerivAt_id' t
       refine ⟨_,((((a.const_mul 4).const_sub 6).add (a.mul a)).mul a.exp).sub (a.const_mul 2),?_⟩
+      simp only [Pi.add_apply, Pi.mul_apply]
       linarith only [d2 t pt.le])
     simp only [mul_zero,sub_zero,add_zero,exp_zero,mul_one] at e
     linarith
@@ -26,6 +33,7 @@ theorem pade {x : ℝ} (px : 0 ≤ x) :
     have a := hasDerivAt_id' t
     refine ⟨_,((((a.const_mul 6).const_sub 12).add (a.mul a)).mul a.exp).sub
       ((a.const_mul 6).add (a.mul a)),?_⟩
+    simp only [Pi.add_apply, Pi.mul_apply]
     linarith only [d1 t pt.le])
   simp only [mul_zero,sub_zero,add_zero,exp_zero,mul_one] at e
   apply le_of_mul_le_mul_right _ (exp_pos x)

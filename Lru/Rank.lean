@@ -1,4 +1,8 @@
-import Lru.Existence
+module
+
+public import Lru.Existence
+
+@[expose] public section
 
 /-!
 Deterministic comparison of the actual demand cache Lru.play and the
@@ -8,12 +12,6 @@ namespace Lru.Rank
 open Finset
 
 variable {m k x y : ℕ} {w : Word}
-
-def ahead (k : ℕ) (w : Word) (y : ℕ) : Cache :=
-  w.toFinset.filter fun z => key k w y < key k w z
-
-def top (m k : ℕ) (w : Word) : Cache :=
-  w.toFinset.filter fun y => (ahead k w y).card < m
 
 @[simp] theorem mem_top : y ∈ top m k w ↔ y ∈ w ∧ (ahead k w y).card < m := by
   simp [top]
@@ -99,7 +97,6 @@ theorem play_seen (hm : 0 < m) (hk : 0 < k) (h : y ∈ play m k w) : y ∈ w := 
     · simp [e]
     exact List.mem_append_left _ (ih e)
 
-
 /-- If the new request ends up in the top set, a full-cache miss
 cannot evict any other member of that set. -/
 theorem safe (hm : 0 < m) (hk : 0 < k) (miss : x ∉ play m k w)
@@ -132,10 +129,8 @@ theorem safe (hm : 0 < m) (hk : 0 < k) (miss : x ∉ play m k w)
     exact mem_ahead.mpr ⟨js,lt_of_le_of_lt lt jr⟩
   have b := le_trans (card_le_card sub) size
   unfold c at b
-  rw [card_insert_of_not_mem miss,full] at b
+  rw [card_insert_of_notMem miss,full] at b
   omega
-
-def cost (c : Cache) (x : ℕ) : ℕ := if x ∈ c then 0 else 1
 
 theorem one (hm : 0 < m) (hk : 0 < k) (w : Word) (x : ℕ) :
     cost (play m k w) x + (top m k (w ++ [x]) \ play m k (w ++ [x])).card ≤
@@ -147,12 +142,12 @@ theorem one (hm : 0 < m) (hk : 0 < k) (w : Word) (x : ℕ) :
     have le : d.card ≤ (top m k w \ play m k w).card := card_le_card (erase_subset _ _)
     unfold cost
     by_cases c : x ∈ play m k w
-    · rw [if_pos c]; omega
+    · rw [ite_eq_left c]; omega
     by_cases t : x ∈ top m k w
     · have lt := card_lt_card (erase_ssubset (mem_sdiff.mpr ⟨t,c⟩))
       unfold d
-      rw [if_neg c, if_pos t]; omega
-    rw [if_neg c, if_neg t]; omega
+      rw [ite_eq_right c, ite_eq_left t]; omega
+    rw [ite_eq_right c, ite_eq_right t]; omega
   have common (z : ℕ) (h : z ∈ f) : z ∈ d ∨ (z ∈ play m k w ∧ z ∉ play m k (w ++ [x])) := by
     obtain ⟨a,b⟩ := mem_sdiff.mp h
     have ne : z ≠ x := by rintro rfl; exact b ((lru hm hk).admission w _)
@@ -173,7 +168,7 @@ theorem one (hm : 0 < m) (hk : 0 < k) (w : Word) (x : ℕ) :
     let v := victim k w (play m k w) ne
     have only (z : ℕ) (hz : z ∈ f) (nz : z ∉ d) : z = v := by
       obtain ⟨b,bt⟩ := (common z hz).resolve_left nz
-      rw [play_step,step, if_neg out, dif_pos ⟨full,ne⟩] at bt
+      rw [play_step,step, ite_eq_right out, dite_eq_left ⟨full,ne⟩] at bt
       by_contra h
       exact bt (mem_insert_of_mem (mem_erase.mpr ⟨h,b⟩))
     have no : x ∉ top m k (w ++ [x]) := by
@@ -188,21 +183,13 @@ theorem one (hm : 0 < m) (hk : 0 < k) (w : Word) (x : ℕ) :
       by_cases h : z ∈ d
       · exact mem_insert_of_mem h
       exact mem_insert.mpr (.inl (only z hz h))
-    rw [cost, if_neg no]
+    rw [cost, ite_eq_right no]
     exact le_trans (card_le_card more) (card_insert_le _ _)
   unfold f at gain
   omega
 
-/-- The two predictors are evaluated immediately before and after the request. -/
-def total (g : Word → ℕ → ℕ) (w : Word) : ℕ :=
-  List.reverseRecOn (motive := fun _ => ℕ) w 0 fun u z n => n + g u z
-
 @[simp] theorem total_snoc (g : Word → ℕ → ℕ) (w : Word) (x : ℕ) :
-    total g (w ++ [x]) = total g w + g w x := List.reverseRecOn_concat _ _ _ _
-
-def misses (m k : ℕ) := total fun w x => cost (play m k w) x
-def before (m k : ℕ) := total fun w x => cost (top m k w) x
-def afterRank (m k : ℕ) := total fun w x => cost (top m k (w ++ [x])) x
+    total g (w ++ [x]) = total g w + g w x := by unfold total; rw [List.reverseRecOn_concat]
 
 theorem rank_comparison (hm : 0 < m) (hk : 0 < k) (w : Word) :
     misses m k w + (top m k w \ play m k w).card ≤ before m k w + afterRank m k w ∧
@@ -216,8 +203,8 @@ theorem rank_comparison (hm : 0 < m) (hk : 0 < k) (w : Word) :
     have mono : cost (top m k (w ++ [x])) x ≤ cost (top m k w) x := by
       unfold cost
       by_cases h : x ∈ top m k w
-      · rw [if_pos h,if_pos (keep hk h)]
-      rw [if_neg h]; split <;> omega
+      · rw [ite_eq_left h,ite_eq_left (keep hk h)]
+      rw [ite_eq_right h]; split <;> omega
     constructor <;> omega
 
 theorem twice (hm : 0 < m) (hk : 0 < k) (w : Word) : misses m k w ≤ 2 * before m k w := by

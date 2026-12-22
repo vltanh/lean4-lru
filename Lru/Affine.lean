@@ -1,4 +1,9 @@
-import Lru.Direct
+module
+
+public import Lru.Direct
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -22,7 +27,6 @@ theorem joint {x c : ℝ} (px : 0 < x) (hc : 2 ≤ c) :
   rw [add_mul,mul_assoc c,add_mul,div_mul_cancel₀ _ px.ne']
   apply le_of_mul_le_mul_right _ (exp_pos x)
   have m := congrArg (fun z => z * (x*x+c*x+c)) (occ_scale x)
-  dsimp only at m
   linarith only [m,mul_le_mul_of_nonneg_left u (by linarith : 0 ≤ c),
     mul_le_mul_of_nonneg_right hc (mul_self_nonneg x)]
 

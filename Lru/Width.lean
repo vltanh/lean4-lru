@@ -1,21 +1,13 @@
-import Lru.Sharp
+module
+
+public import Lru.Sharp
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real
 variable {I : Type}
-
-/- Maximize over subsets fitting in a half-open interval [a,2a).
-This is the same as maximizing the number of labels in the interval. -/
-open scoped Classical in
-def groups (p : I → ℝ) (H : Finset I) :=
-  H.powerset.filter (fun s => ∃ a : ℝ, 0 < a ∧ ∀ i ∈ s, a ≤ p i ∧ p i < 2*a)
-
-theorem groups_ne (p : I → ℝ) (H : Finset I) : (groups p H).Nonempty := by
-  classical
-  exact ⟨∅,mem_filter.mpr ⟨mem_powerset.mpr (empty_subset _),1,one_pos,by simp⟩⟩
-
-def width (p : I → ℝ) (H : Finset I) : ℝ :=
-  (groups p H).sup' (groups_ne p H) (fun s => (s.card : ℝ))
 
 theorem width_spec (p : I → ℝ) (H : Finset I) (b : ℝ) :
     width p H ≤ b ↔ Bands p H b := by

@@ -1,4 +1,9 @@
-import Lru.Direct
+module
+
+public import Lru.Direct
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -61,7 +66,7 @@ theorem blind_nn (i : I) (w : List I) : 0 ≤ blind S i w := by
 omit [Fintype I] in
 theorem loss_nn (y i : I) (w : List I) : 0 ≤ loss S y i w :=
   add_nonneg (race_nn S i (fun x _ => if x=y then 0 else 1)
-    (fun _ _ => by dsimp;split <;> norm_num) _) (blind_nn S i w)
+    (fun _ _ => by split <;> norm_num) _) (blind_nn S i w)
 
 theorem bad_nn (y : I) (w : List I) : 0 ≤ bad S y w :=
   sum_nonneg (fun i _ => loss_nn S y i w)
@@ -70,7 +75,7 @@ omit [Fintype I] in
 theorem missing {y i : I} (hy : y ∈ S) (hi : i ∉ S) (w : List I)
     (hw : y ∈ w) (ne : last S w ≠ some y)
     (abs : i ∉ front S w ∨ i ∉ past S w) : 1 ≤ loss S y i w := by
-  have n : 0 ≤ near S y i w := race_nn S i (fun x _ => if x=y then 0 else 1) (fun _ _ => by dsimp;split <;> norm_num) _
+  have n : 0 ≤ near S y i w := race_nn S i (fun x _ => if x=y then 0 else 1) (fun _ _ => by split <;> norm_num) _
   have b := blind_nn S i w
   unfold loss
   rcases abs with v|v
@@ -86,7 +91,7 @@ theorem missing {y i : I} (hy : y ∈ S) (hi : i ∉ S) (w : List I)
         simp [race,hx,h,g]
       have h : y ≠ x := by rintro rfl;contradiction
       have g : i ≠ x := by simp [front,hx] at v;exact v.1
-      rw [race,if_neg (Ne.symm g),if_neg hx]
+      rw [race,ite_eq_right (Ne.symm g),ite_eq_right hx]
       exact ih ((List.mem_cons.mp hw).resolve_left h) (by simpa [last,hx] using ne)
         (by simp [front,hx] at v;exact v.2)
   · apply le_add_of_nonneg_of_le n
@@ -98,7 +103,7 @@ theorem missing {y i : I} (hy : y ∈ S) (hi : i ∉ S) (w : List I)
       · have a : i ∉ w := by simpa [past,hx] using v
         simp [blind,hx,cold,a]
       have h : y ≠ x := by rintro rfl;contradiction
-      rw [blind,if_neg hx]
+      rw [blind,ite_eq_right hx]
       exact ih ((List.mem_cons.mp hw).resolve_left h) (by simpa [last,hx] using ne)
         (by simpa [past,hx] using v)
 

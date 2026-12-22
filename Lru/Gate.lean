@@ -1,10 +1,14 @@
-import Lru.Smooth
+module
+
+public import Lru.Smooth
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
 variable {I : Type} [DecidableEq I] [Fintype I]
 
-def gate (u : Finset I) (k : ℕ) (s : Finset I) : ℝ := if k ≤ (s ∩ u).card then 1 else 0
 def diff (f : Pay I) (i : I) (s : Finset I) := f (insert i s) - f s
 
 variable (p : I → ℝ) (hp : ∀ i, 0 < p i) (u : Finset I) (k : ℕ) (f : Pay I)
@@ -30,7 +34,7 @@ theorem diff_spec (i : I) (s : Finset I) (hi : i ∈ u) :
   by_cases h : i ∈ s
   · simp [diff,h]
   have e : insert i s ∩ u = insert i (s ∩ u) := by ext z; by_cases hz : z = i <;> simp_all
-  simp only [diff,gate,e,h,not_false_eq_true,true_and,card_insert_of_not_mem (show i ∉ s ∩ u by simp [h])]
+  simp only [diff,gate,e,h,not_false_eq_true,true_and,card_insert_of_notMem (show i ∉ s ∩ u by simp [h])]
   split_ifs <;> first | omega | norm_num
 
 def D (p : I → ℝ) (u : Finset I) (k : ℕ) (t : ℝ) := E p t (gate u k)
@@ -98,17 +102,17 @@ theorem without (g : Pay I) (t : ℝ) {i : I} (hi : i ∉ u)
 theorem mask (t : ℝ) (i : I) :
     E p t (fun s => if i ∈ s then 0 else f s) =
       y p t i * B p t (univ.erase i) f ∅ := by
-  rw [single _ _ _ i,without _ _ _ f t (not_mem_erase i _) (fun s h => if_neg h) _ (by simp)]
+  rw [single _ _ _ i,without _ _ _ f t (notMem_erase i _) (fun s h => ite_eq_right h) _ (by simp)]
   have e : B p t (univ.erase i) (fun s => if i ∈ s then 0 else f s) {i} = 0 := by
     rw [show ({i} : Finset I) = insert i ∅ from rfl,← shift]
-    simp only [mem_insert_self,if_true,constB]
+    simp only [mem_insert_self,ite_true,constB]
   rw [e,mul_zero,add_zero]
 
 theorem independent (t : ℝ) (i : I) (ignore : ∀ s, f (insert i s) = f s) :
     E p t (fun s => if i ∈ s then f s else 0) = (1-y p t i)*E p t f := by
-  rw [single _ _ _ i,single _ _ f i,without _ _ _ (fun _ => 0) t (not_mem_erase i _)
-    (fun s h => if_neg h) _ (by simp),constB]
-  simp only [show ({i} : Finset I) = insert i ∅ from rfl,← shift,mem_insert_self,if_true,ignore]
+  rw [single _ _ _ i,single _ _ f i,without _ _ _ (fun _ => 0) t (notMem_erase i _)
+    (fun s h => ite_eq_right h) _ (by simp),constB]
+  simp only [show ({i} : Finset I) = insert i ∅ from rfl,← shift,mem_insert_self,ite_true,ignore]
   ring
 
 end

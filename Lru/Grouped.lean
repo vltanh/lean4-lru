@@ -1,4 +1,9 @@
-import Lru.Tight
+module
+
+public import Lru.Tight
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real
@@ -27,6 +32,7 @@ theorem small_ratio {h r : ℝ} (pr : 0 < r) (lr : r ≤ 1) (low : h ≤ 2/3)
         have v : 1+t ≠ 0 := by positivity
         have l := (u.log v).sub ((g.div u v).mul (g.log pt.ne'))
         convert l using 1
+        simp only [Pi.div_apply]
         field_simp;ring
       apply rising leq
       · intro t ht; exact (d t (pq.trans_le ht.1)).continuousAt.continuousWithinAt
@@ -70,7 +76,7 @@ theorem group_binary {k : ℕ} (i : I) (s : Finset I) (ne : i ∉ s) (pop : s.No
   have pv : 0 < v := add_pos pi pm
   have pr : 0 < r := div_pos pm pi
   have l := (div_le_iff₀ (log_pos (by norm_num : (1:ℝ)<2))).mp
-    (entropy_le p (show (insert i s).card ≤ k by rwa [card_insert_of_not_mem ne]))
+    (entropy_le p (show (insert i s).card ≤ k by rwa [card_insert_of_notMem ne]))
   simp only [sum_insert ne] at l
   change p i/v*(-log (p i/v)) + (∑ j ∈ s, p j/v*(-log (p j/v))) ≤ nats p k at l
   have z : m/v*(-log (m/v)) ≤ ∑ j ∈ s, p j/v*(-log (p j/v)) := by

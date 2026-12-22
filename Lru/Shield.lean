@@ -1,4 +1,8 @@
-import Lru.Dominance
+module
+
+public import Lru.Dominance
+
+@[expose] public section
 
 /-!
 The first m-1 seen pages in the ranking are resident. A request entering
@@ -15,13 +19,13 @@ theorem fill (hm : 0 < m) (hk : 0 < k) (w : Word) :
   | append_singleton w i ih =>
     have sub : play m k w ⊆ w.toFinset := fun _ h => List.mem_toFinset.mpr (play_seen hm hk h)
     rw [play_step,step, List.toFinset_append,List.toFinset_cons,List.toFinset_nil,
-      show w.toFinset ∪ insert i ∅ = insert i w.toFinset by ext; simp [or_comm]]
+      show w.toFinset ∪ insert i ∅ = insert i w.toFinset by ext; simp]
     by_cases h : i ∈ play m k w
-    · rw [if_pos h,insert_eq_of_mem (sub h),ih]
-    rw [if_neg h]
+    · rw [ite_eq_left h,insert_eq_of_mem (sub h),ih]
+    rw [ite_eq_right h]
     split
     next full =>
-      rw [card_insert_of_not_mem (fun e => h (mem_erase.mp e).2),
+      rw [card_insert_of_notMem (fun e => h (mem_erase.mp e).2),
         card_erase_of_mem (victim_spec k w _ full.2).1]
       have := card_le_card (subset_insert i w.toFinset)
       omega
@@ -31,7 +35,7 @@ theorem fill (hm : 0 < m) (hk : 0 < k) (w : Word) :
         exact small ⟨by omega,card_pos.mp (by omega)⟩
       have eq := eq_of_subset_of_card_le sub (by omega)
       rw [eq] at h ⊢
-      rw [card_insert_of_not_mem h]
+      rw [card_insert_of_notMem h]
       omega
 
 theorem victim_min {s : Cache} (h : s.Nonempty) (z : ℕ) (hz : z ∈ s) :
@@ -119,7 +123,7 @@ theorem promoted (hk : 0 < k) (out : x ∉ top m k w)
     · exact ne e.symm
     exact not_lt_of_ge (above ty (mem_ahead.mp h).1 out).le (mem_ahead.mp h).2
   have c := (card_le_card sub).trans size
-  rw [card_insert_of_not_mem nx,card_insert_of_not_mem (by simp : y ∉ ahead k w y)] at c
+  rw [card_insert_of_notMem nx,card_insert_of_notMem (by simp : y ∉ ahead k w y)] at c
   exact mem_top.mpr ⟨sy,by omega⟩
 
 theorem reset (hm : 0 < m) (hk : 0 < k) (out : x ∉ top m k w)
@@ -141,7 +145,7 @@ theorem reset (hm : 0 < m) (hk : 0 < k) (out : x ∉ top m k w)
 theorem repair (hm : 0 < m) (hk : 0 < k) (hit : x ∈ top m k w)
     (miss : x ∉ play m k w) : top m k (w ++ [x]) ⊆ play m k (w ++ [x]) := by
   have h := one hm hk w x
-  rw [cost,if_neg miss,cost,if_pos hit,cost,if_pos (keep hk hit)] at h
+  rw [cost,ite_eq_right miss,cost,ite_eq_left hit,cost,ite_eq_left (keep hk hit)] at h
   have := one_missing hm hk w
   exact sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp (by omega))
 

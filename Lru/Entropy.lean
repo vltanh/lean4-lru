@@ -1,4 +1,9 @@
-import Lru.Barrier
+module
+
+public import Lru.Barrier
+
+@[expose] public section
+
 /-! Deterministic and analytic parts of the subset-entropy comparison.
 The probabilistic inputs are kept explicit: the age-rank moment and
 the concentration bound enter as inequalities, not as axioms. -/
@@ -16,10 +21,10 @@ theorem block {I : Type} (head tail : Finset I) (y : I → ℝ) (q : ℝ)
     (∑ i ∈ head, (1-y i ^ 2)) + (∑ i ∈ tail, (1-y i ^ 2)) - (head.card:ℝ) := by
   have h := sum_le_sum (s:=head) (f:=fun i => 1 - y i + (1-q)*y i)
       (g:=fun i => 1-y i^2) (fun i hi => by
-        dsimp only; linarith [mul_le_mul_of_nonneg_right (high i hi) (unit i).1])
+        linarith [mul_le_mul_of_nonneg_right (high i hi) (unit i).1])
   have t := sum_le_sum (s:=tail) (f:=fun i => (1-y i) + q*(1-y i))
       (g:=fun i => 1-y i^2) (fun i hi => by
-        dsimp only; linarith [mul_le_mul_of_nonneg_right (low i hi) (sub_nonneg.mpr (unit i).2)])
+        linarith [mul_le_mul_of_nonneg_right (low i hi) (sub_nonneg.mpr (unit i).2)])
   rw [sum_add_distrib,← mul_sum,sum_sub_distrib,sum_const,nsmul_eq_mul,mul_one,bal] at h
   rw [sum_add_distrib,← mul_sum] at t
   linarith

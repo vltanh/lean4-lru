@@ -1,4 +1,9 @@
-import Lru.Slow
+module
+
+public import Lru.Slow
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -43,7 +48,7 @@ theorem race_cost {i : I} (hi : i ∉ S) (f : I → List I → ℝ) {c : ℝ} (p
   apply stop (insert i S) hp hn _ _ (by rw [race];positivity) _ _ n
   · intro x hx w
     simp only [mem_insert,not_or] at hx
-    rw [race,if_neg hx.1,if_neg hx.2]
+    rw [race,ite_eq_right hx.1,ite_eq_right hx.2]
   intro m
   rw [sum_insert hi,show (fun w => race S i f (i::w))=(fun _ => (0:ℝ)) by funext; simp [race],
     av_const p m hn,mul_zero,zero_add]
@@ -85,7 +90,7 @@ theorem near_cost {y i : I} (hy : y ∈ S) (hi : i ∉ S) (n : ℕ) :
   apply race_cost S hp hn hi _ (mass_nn _ hp) _ n
   intro m
   rw [← sum_erase_add _ _ hy]
-  simp only [av_const p m hn,if_true,mul_zero,add_zero]
+  simp only [av_const p m hn,ite_true,mul_zero,add_zero]
   exact le_of_eq (sum_congr rfl (fun x hx => by simp [(mem_erase.mp hx).1]))
 
 include hn in
@@ -116,7 +121,7 @@ theorem change_cost (pos : 0 < mass p S) {y : I} (hy : y ∈ S) (n : ℕ) :
       simp [f,last,(mem_erase.mp hx).2,(mem_erase.mp hx).1,av_const p m hn]
     rw [z];simp [f,last,hy,av_const p m hn]
   have a : (fun w => charge S y w + f w) = fun _ => (1:ℝ) := by
-    funext w;unfold charge f;rw [if_pos hy];split <;> norm_num
+    funext w;unfold charge f;rw [ite_eq_left hy];split <;> norm_num
   have e := congrArg (avg p n) a
   rw [av_add,av_const p n hn] at e
   have z : mass p (S.erase y)/mass p S + p y/mass p S = 1 := by

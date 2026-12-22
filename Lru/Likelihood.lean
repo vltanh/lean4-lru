@@ -1,5 +1,9 @@
-import Lru.Exchange
-import Lru.OrdinaryLRU
+module
+
+public import Lru.Exchange
+public import Lru.OrdinaryLRU
+
+@[expose] public section
 
 /-!
 Probability comparison for the suffix exchange. No prior on label
@@ -28,7 +32,7 @@ theorem all_swapped (h : ¬(k ≤ w.count a ∧ k ≤ w.count b)) :
     have hh : ¬(k ≤ w.count a ∧ k ≤ w.count b) := by
       simp only [List.count_cons] at h
       omega
-    rw [exchange,switch,if_neg hh,List.map_cons,ih hh]
+    rw [exchange,switch,ite_eq_right hh,List.map_cons,ih hh]
 
 theorem split_mass (ne : a ≠ b) (q : ℕ → ℝ) (w : Word) :
     mass q w = q a ^ w.count a * q b ^ w.count b *
@@ -76,7 +80,7 @@ theorem ordered_count (hk : 0 < k) (lt : key k (i::w) b < key k (i::w) a)
       rw [List.count_cons] at t
       split at t <;> omega
     have at' : w.count a < k := by omega
-    rw [stamp,stamp,if_pos bs,if_pos ac,stamp_zero w at'] at le
+    rw [stamp,stamp,ite_eq_left bs,ite_eq_left ac,stamp_zero w at'] at le
     have := (positive hk).mpr bt
     omega
   simp only [key,Prod.Lex.lt_iff,ofLex_toLex,stamp_zero (i::w) (lt_of_not_ge bs),
@@ -92,7 +96,7 @@ theorem likelihood (hk : 0 < k) (hp : ∀ x, 0 < q x) (pq : q b ≤ q a)
   | nil => exact le_rfl
   | cons i w ih =>
     by_cases h : k ≤ w.count a ∧ k ≤ w.count b
-    · rw [exchange,switch,if_pos h,cons_mass,cons_mass]
+    · rw [exchange,switch,ite_eq_left h,cons_mass,cons_mass]
       apply mul_le_mul_of_nonneg_left _ (hp i).le
       apply ih
       have u := (positive hk).mpr h.1
@@ -100,10 +104,10 @@ theorem likelihood (hk : 0 < k) (hp : ∀ x, 0 < q x) (pq : q b ≤ q a)
       have d : stamp k b w ≠ stamp k a w := fun e => ne (unique_stamp hk u e.symm)
       have le := Prod.Lex.monotone_fst _ _ lt.le
       change stamp k b (i::w) ≤ stamp k a (i::w) at le
-      rw [stamp,stamp,if_pos (show k ≤ (i::w).count b by rw [List.count_cons]; omega),
-        if_pos (show k ≤ (i::w).count a by rw [List.count_cons]; omega)] at le
+      rw [stamp,stamp,ite_eq_left (show k ≤ (i::w).count b by rw [List.count_cons]; omega),
+        ite_eq_left (show k ≤ (i::w).count a by rw [List.count_cons]; omega)] at le
       exact Prod.Lex.lt_iff.mpr (Or.inl (show stamp k b w < stamp k a w by omega))
-    rw [exchange,switch,if_neg h,all_swapped h,← List.map_cons]
+    rw [exchange,switch,ite_eq_right h,all_swapped h,← List.map_cons]
     exact weight_map hp pq ne (ordered_count hk lt h)
 
 end

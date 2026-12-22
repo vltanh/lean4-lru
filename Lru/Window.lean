@@ -1,5 +1,10 @@
-import Lru.Crowding
-import Lru.Affine
+module
+
+public import Lru.Crowding
+public import Lru.Affine
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -12,7 +17,7 @@ theorem upper_exp {x : ℝ} (lt : x < 128) : exp x ≤ upperExp x := by
   have p : 0 < 1-x/128 := by linarith
   have h := pow_le_pow_left₀ p.le
     (show 1-x/128 ≤ exp (-x/128) by linarith [add_one_le_exp (-x/128)]) 128
-  rw [← exp_nat_mul,show (↑(128:ℕ):ℝ)*(-x/128) = -x by norm_num;ring,exp_neg,← one_div] at h
+  rw [← exp_natCast_mul,show (↑(128:ℕ):ℝ)*(-x/128) = -x by norm_num;ring,exp_neg,← one_div] at h
   unfold upperExp
   rw [le_div_iff₀ (by positivity),mul_comm]
   exact (le_div_iff₀ (exp_pos x)).mp h

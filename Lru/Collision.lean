@@ -1,5 +1,9 @@
-import Lru.ReturnRate
-import Lru.Sparse
+module
+
+public import Lru.ReturnRate
+public import Lru.Sparse
+
+@[expose] public section
 
 namespace Lru.Price.Two
 noncomputable section
@@ -34,7 +38,7 @@ theorem binary_quad {r : ℝ} (pr : 0 < r) (lr : r ≤ 1) :
     have z := mul_le_mul_of_nonneg_left b (show 0 ≤ 1-t^2 by nlinarith)
     simp only [f,log_one,div_one,sub_self,zero_div,add_zero,neg_zero,neg_nonpos] at m
     have k := mul_nonneg (sq_nonneg t) m
-    rw [show t^2*((1/t-t)/2+log t) = (1-t^2)*(t/2)+t^2*log t by field_simp;ring] at k
+    rw [show t^2*((1/t-t)/2+log t) = (1-t^2)*(t/2)+t^2*log t by field_simp] at k
     linarith
   let g (x : ℝ) := (1+x)*log x - ((1+x)^2/x)*log (1+x)
   have der (x : ℝ) (px : 0 < x) :
@@ -44,6 +48,7 @@ theorem binary_quad {r : ℝ} (pr : 0 < r) (lr : r ≤ 1) :
     have a := (u.mul (e.log px.ne')).sub (((u.pow 2).div e px.ne').mul
       (u.log (by positivity)))
     convert a using 1
+    simp only [Pi.div_apply, Pi.pow_apply]
     field_simp;ring
   have t : g r ≤ g 1 := by
     apply rising lr
@@ -56,9 +61,7 @@ theorem binary_quad {r : ℝ} (pr : 0 < r) (lr : r ≤ 1) :
   rw [log_one,show (1:ℝ)+1=2 by norm_num] at t
   rw [one_div,log_inv]
   field_simp at t ⊢
-  rw [div_le_iff₀ pr] at t
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  linarith only [mul_le_mul_of_nonneg_right t (by positivity : 0 ≤ 1+r)]
+  linarith only [t]
 
 omit [DecidableEq I] [Fintype I] in
 theorem separated_mass {p : I → ℝ} (hp : ∀ i, 0 < p i) {δ : ℝ} (pd : 0 ≤ δ) (ld : δ ≤ 1)

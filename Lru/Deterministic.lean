@@ -1,4 +1,9 @@
-import Lru.Projected
+module
+
+public import Lru.Projected
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -13,7 +18,7 @@ variable {k m : ℕ} {c : Finset I} {w : List I} {i : I}
 theorem new_fresh (hi : i ∈ c) (cap : c.card ≤ k) : fresh k c (i::w) i := by
   refine ⟨by simp,?_⟩
   intro s sub
-  rw [gap,if_pos rfl]
+  rw [gap,ite_eq_left rfl]
   split
   · rfl
   next h =>
@@ -26,7 +31,7 @@ theorem keep_fresh {x : I} (hi : i ∈ c) (cap : c.card ≤ k) (fr : fresh k c w
   · subst x;exact new_fresh hi cap
   refine ⟨List.mem_cons_of_mem _ fr.1,?_⟩
   intro s sub
-  rw [gap,if_neg h]
+  rw [gap,ite_eq_right h]
   exact fr.2 _ (insert_subset hi sub)
 
 theorem det_path (r : Run k w c m) (hk : 0 < k) :
@@ -65,7 +70,7 @@ theorem det_path (r : Run k w c m) (hk : 0 < k) :
         rw [insert_eq_of_mem xs,show LRU k (x::v) = LRU k v by
           simp [LRU,again,distinct,mem,good ∅ (empty_subset _)]]
         exact u
-      rw [card_insert_of_not_mem xs]
+      rw [card_insert_of_notMem xs]
       push_cast;linarith [next_le k x v]
     constructor
     · have l : ((insert x s).card:ℝ) ≤ k := Nat.cast_le.mpr ((card_le_card t).trans a.cap)

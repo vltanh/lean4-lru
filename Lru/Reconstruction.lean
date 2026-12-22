@@ -1,4 +1,8 @@
-import Lru.Existence
+module
+
+public import Lru.Existence
+
+@[expose] public section
 
 namespace Lru
 variable {m k : ℕ}
@@ -18,14 +22,14 @@ theorem Rule.fits (R : Rule m 1) (p u : Word) (fits : u.toFinset.card ≤ m) :
   induction u using List.reverseRecOn with
   | nil => simp
   | append_singleton u a ih =>
-    have t : (u ++ [a]).toFinset = insert a u.toFinset := by ext; simp [or_comm]
+    have t : (u ++ [a]).toFinset = insert a u.toFinset := by ext; simp
     rw [t] at fits ⊢
     rw [← List.append_assoc]
     by_cases ha : a ∈ u.toFinset
     · rw [Finset.insert_eq_of_mem ha] at fits ⊢
       rw [R.hit _ _ (ih fits ha)]
       exact ih fits
-    rw [Finset.card_insert_of_not_mem ha] at fits
+    rw [Finset.card_insert_of_notMem ha] at fits
     have cut : Exact 1 u u.toFinset := by
       intro y
       exact List.count_pos_iff.trans List.mem_toFinset.symm

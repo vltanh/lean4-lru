@@ -1,4 +1,8 @@
-import Lru.Policy
+module
+
+public import Lru.Policy
+
+@[expose] public section
 
 namespace Lru
 noncomputable section
@@ -50,16 +54,16 @@ theorem mix_observe (j l : ℕ) (p : Word) :
   let u := List.replicate (j+2) 2 ++ List.replicate (j+1) 3 ++ [0] ++ [3]
   let q := p ++ List.replicate (j+1) 0 ++ List.replicate (j+2) 1 ++ blocks (j+2) (guards l)
   have eq : observe (j+2) (q ++ 2::u) = observe (j+2) (q ++ 3::u) := by
-    have hc : j+2 ≤ u.count 2 := by simp [u, List.count_replicate, List.count_singleton]
-    have hd : j+2 ≤ u.count 3 := by simp [u, List.count_replicate, List.count_singleton]
+    have hc : j+2 ≤ u.count 2 := by simp [u, List.count_replicate]
+    have hd : j+2 ≤ u.count 3 := by simp [u, List.count_replicate]
     apply prepend_observe
-    · simp only [observe, if_pos hc, if_pos hd]
+    · simp only [observe, ite_eq_left hc, ite_eq_left hd]
     intro x
     by_cases h : 2 = x
-    · subst x; simp [List.count_cons]; omega
+    · subst x; simp; omega
     by_cases h' : 3 = x
-    · subst x; simp [List.count_cons]; omega
-    simp [List.count_cons,h,h']
+    · subst x; simp; omega
+    simp [h,h']
   simpa only [mix,q,u,List.append_assoc,List.cons_append,List.nil_append] using eq
 
 theorem mix_left (j l : ℕ) (R : Rule (l+3) (j+2)) (p : Word) :
@@ -73,10 +77,10 @@ theorem mix_left (j l : ℕ) (R : Rule (l+3) (j+2)) (p : Word) :
       simp only [u, List.count_append,Finset.mem_insert, g, or_true, iff_true]; omega
     simp only [u, List.count_append, blocks_out _ g, List.count_replicate,
       List.count_singleton, beq_iff_eq, Finset.mem_insert, g]
-    split_ifs <;> simp_all only [or_false, or_true, true_or, iff_false, iff_true] <;> omega
+    split_ifs <;> simp_all only [or_false, or_true, true_or, iff_true] <;> omega
   have hc : (insert 1 (insert 2 (guards l))).card + 1 = l+3 := by
-    rw [Finset.card_insert_of_not_mem (by simp [guards_low (i:=1) l (by decide)]),
-      Finset.card_insert_of_not_mem (guards_low l (by decide)), guards_size]
+    rw [Finset.card_insert_of_notMem (by simp [guards_low (i:=1) l (by decide)]),
+      Finset.card_insert_of_notMem (guards_low l (by decide)), guards_size]
   have f := R.force (by omega) (p ++ List.replicate (j+1) 0) u _ hc cut 3
     (by simp [guards_low (i:=3) l (by decide)])
   simpa only [mix,u,List.append_assoc] using f
@@ -91,10 +95,10 @@ theorem mix_right (j l : ℕ) (R : Rule (l+3) (j+2)) (p : Word) :
       simp only [u, List.count_append,Finset.mem_insert, g, or_true, iff_true]; omega
     simp only [u, List.count_append, blocks_out _ g, List.count_replicate,
       List.count_singleton, beq_iff_eq, Finset.mem_insert, g]
-    split_ifs <;> simp_all only [or_false, or_true, true_or, iff_false, iff_true] <;> omega
+    split_ifs <;> simp_all only [or_false, or_true, true_or, iff_true] <;> omega
   have hc : (insert 3 (insert 2 (guards l))).card + 1 = l+3 := by
-    rw [Finset.card_insert_of_not_mem (by simp [guards_low (i:=3) l (by decide)]),
-      Finset.card_insert_of_not_mem (guards_low l (by decide)), guards_size]
+    rw [Finset.card_insert_of_notMem (by simp [guards_low (i:=3) l (by decide)]),
+      Finset.card_insert_of_notMem (guards_low l (by decide)), guards_size]
   let q := p ++ List.replicate (j+1) 0 ++ List.replicate (j+2) 1
   have f := R.force (by omega) q u _ hc cut 0 (by simp [guards_low (i:=0) l (by decide)])
   have hh := R.hit ((q ++ u) ++ [0]) 3 (by rw [f]; simp)
@@ -121,9 +125,9 @@ theorem pointwise_run (j l : ℕ) (R : Rule (l+2) (j+2)) (p : Word) :
       simp only [u,List.count_append,Finset.mem_insert,g,or_true,iff_true]; omega
     simp only [u,List.count_append,blocks_out _ g,List.count_replicate,beq_iff_eq,
       Finset.mem_insert,g]
-    split_ifs <;> simp_all only [or_false, or_true, true_or, iff_false, iff_true] <;> omega
+    split_ifs <;> simp_all only [or_false, iff_true] <;> omega
   have hc : (insert 0 (guards l)).card + 1 = l+2 := by
-    rw [Finset.card_insert_of_not_mem (guards_low l (by decide)), guards_size]
+    rw [Finset.card_insert_of_notMem (guards_low l (by decide)), guards_size]
   have f := R.force (by omega) p u _ hc cut 2 (by simp [guards_low (i:=2) l (by decide)])
   have hh := R.hit ((p ++ u) ++ [2]) 0 (by rw [f]; simp)
   rw [f] at hh

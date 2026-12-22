@@ -1,4 +1,8 @@
-import Lru.Rank
+module
+
+public import Lru.Rank
+
+@[expose] public section
 
 /-!
 A pathwise involution for comparing full-history rankings. Exchange two labels
@@ -20,7 +24,7 @@ theorem unique_stamp (hk : 0 < k) (pos : 0 < stamp k x w)
   | cons i w ih =>
     have hx := (positive hk).mp pos
     have hy := (positive hk).mp (eq ▸ pos : 0 < stamp k y (i::w))
-    rw [stamp, stamp, if_pos hx, if_pos hy] at eq
+    rw [stamp, stamp, ite_eq_left hx, ite_eq_left hy] at eq
     have e : stamp k x w = stamp k y w := by omega
     by_cases h : 0 < stamp k x w
     · exact ih h e
@@ -104,8 +108,8 @@ theorem invol (k a b : ℕ) (w : Word) : exchange k a b (exchange k a b w) = w :
     simp only [swap_apply_left,swap_apply_right] at ea eb
     simp only [exchange,ih,switch,ea,eb]
     by_cases h : k ≤ w.count a ∧ k ≤ w.count b
-    · rw [if_pos h, if_pos ⟨h.2,h.1⟩]
-    rw [if_neg h, if_neg (mt And.symm h), swap_apply_self]
+    · rw [ite_eq_left h, ite_eq_left ⟨h.2,h.1⟩]
+    rw [ite_eq_right h, ite_eq_right (mt And.symm h), swap_apply_self]
 
 theorem time_eq (hj : j ≤ k) (a b x : ℕ) (w : Word) :
     stamp j (swap a b x) (exchange k a b w) = stamp j x w := by
@@ -136,7 +140,7 @@ theorem count_eq (hj : j ≤ k) (a b x : ℕ) (w : Word) :
   have g := retained (show min j ((exchange k a b w).count (swap a b x)) ≤ k by omega) a b x w
   omega
 
-theorem order (hj : 0 < j) (le : j ≤ k) (hx : x ∈ w) (hy : y ∈ w) :
+theorem order (hj : 0 < j) (le : j ≤ k) (hx : x ∈ w) (_hy : y ∈ w) :
     key j (exchange k a b w) (swap a b x) < key j (exchange k a b w) (swap a b y) ↔
     key j w x < key j w y := by
   by_cases ne : x = y
@@ -147,7 +151,7 @@ theorem order (hj : 0 < j) (le : j ≤ k) (hx : x ∈ w) (hy : y ∈ w) :
     have u : w.count y < j := lt_of_not_ge fun e =>
       (Ne.symm ne) (unique_stamp hj ((positive hj).mpr e) eq.symm)
     rw [first_eq (z.trans_le le),first_eq (u.trans_le le)]
-    simp only [List.idxOf_inj hx hy,ne,false_and,or_false]
+    simp only [List.idxOf_inj hx,ne,false_and,or_false]
   simp [eq]
 
 theorem image_of_iff {s t : Cache} (h : ∀ x, swap a b x ∈ t ↔ x ∈ s) :

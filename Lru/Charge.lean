@@ -1,4 +1,8 @@
-import Lru.Recency
+module
+
+public import Lru.Recency
+
+@[expose] public section
 
 /-!
 Only requests after the cache is full incur the quadratic charge. The
@@ -8,11 +12,6 @@ namespace Lru.Exchange
 noncomputable section
 open Finset Rank Price
 variable {m k j n : ℕ} {p : Fin n → ℝ} {w : Word}
-
-def slots (m : ℕ) (w : Word) := min m w.toFinset.card
-def full (m : ℕ) (w : Word) : ℝ := if m ≤ w.toFinset.card then 1 else 0
-def cold (p : Fin n → ℝ) (m t : ℕ) := mean p t fun w => (slots m w : ℝ)
-def duration (p : Fin n → ℝ) (m t : ℕ) := ∑ i ∈ range t, mean p i (full m)
 
 /-- Charge the predictor's conditional miss probability before filling
 the cache and one minus the squared hit probability thereafter. -/
@@ -41,12 +40,12 @@ theorem cold_step (hn : ∑ i, p i = 1) (m k t : ℕ) :
   intro w hw
   have h (x : ℕ) : (slots m (w ++ [x]) : ℝ) =
       (slots m w : ℝ) + if m ≤ w.toFinset.card then 0 else (cost w.toFinset x : ℝ) := by
-    have e : (w ++ [x]).toFinset = insert x w.toFinset := by ext; simp [or_comm]
+    have e : (w ++ [x]).toFinset = insert x w.toFinset := by ext; simp
     unfold slots cost
     rw [e]
     by_cases inW : x ∈ w.toFinset
     · simp [inW,insert_eq_of_mem inW]
-    rw [card_insert_of_not_mem inW,if_neg inW]
+    rw [card_insert_of_notMem inW,ite_eq_right inW]
     split
     next filled => rw [min_eq_left (by omega),min_eq_left filled,add_zero]
     next low =>
@@ -56,14 +55,14 @@ theorem cold_step (hn : ∑ i, p i = 1) (m k t : ℕ) :
   by_cases l : m ≤ w.toFinset.card
   · simp [l,initial,exact_size]
   rw [top_below (lt_of_not_ge l)]
-  simp only [l,if_false,initial,cost_mean hn hw]
+  simp only [l,ite_false,initial,cost_mean hn hw]
 
 theorem charge_inc (hp : ∀ i, 0 < p i) (m : ℕ) :
     Increasing p (fun c => -toll p m c) := by
   intro s a b sub valid out inn le
   have hs := score_inc p s a b sub valid out inn le
   have eq : (insert a (s.erase b)).card = s.card := by
-    rw [card_insert_of_not_mem (fun e => out (mem_erase.mp e).2),card_erase_of_mem inn]
+    rw [card_insert_of_notMem (fun e => out (mem_erase.mp e).2),card_erase_of_mem inn]
     have := card_pos.mpr (show s.Nonempty from ⟨_,inn⟩)
     omega
   simp only [toll,eq]
@@ -76,26 +75,26 @@ theorem charge_local (hm : 0 < m) (hk : 0 < k) (hp : ∀ i, 0 < p i)
     (∑ i, p i * ((cost (play m k w) i.val : ℝ) + reserve p m k (w ++ [i.val]))) ≤
       reserve p m k w + toll p m (top m k w) := by
   by_cases h : m ≤ w.toFinset.card
-  · rw [toll,if_pos (by rw [exact_size]; omega)]
+  · rw [toll,ite_eq_left (by rw [exact_size]; omega)]
     exact local_bound hm hk hp hn hw
   have l := lt_of_not_ge h
   have eq : top m k w = play m k w := (top_below l k).trans (cache_below l hm hk).symm
   have z (i : Fin n) : reserve p m k (w ++ [i.val]) = 0 := by
     by_cases hit : i.val ∈ top m k w
     · have e : play m k (w ++ [i.val]) = play m k w := (lru hm hk).hit w _ (show i.val ∈ play m k w from eq ▸ hit)
-      rw [reserve,fixed_top hk (fun _ => hit),e,eq,if_pos (Subset.refl _)]
+      rw [reserve,fixed_top hk (fun _ => hit),e,eq,ite_eq_left (Subset.refl _)]
     have inside : i.val ∈ top m k (w ++ [i.val]) := by
       have c : (w ++ [i.val]).toFinset.card ≤ m := by
-        rw [show (w ++ [i.val]).toFinset = insert i.val w.toFinset by ext; simp [or_comm]]
+        rw [show (w ++ [i.val]).toFinset = insert i.val w.toFinset by ext; simp]
         exact (card_insert_le ..).trans l
       have u : top m k (w ++ [i.val]) = (w ++ [i.val]).toFinset :=
         eq_of_subset_of_card_le ((ranked hk le_rfl m).subset _) (by rw [exact_size,min_eq_right c])
       simp [u]
-    rw [reserve,if_pos (reset hm hk hit inside)]
+    rw [reserve,ite_eq_left (reset hm hk hit inside)]
   simp only [z,add_zero]
   have sub : top m k w ⊆ play m k w := by rw [eq]
-  rw [reserve,if_pos sub,zero_add,
-      top_below l k,cache_below l hm hk,toll,if_neg h,cost_mean hn hw]
+  rw [reserve,ite_eq_left sub,zero_add,
+      top_below l k,cache_below l hm hk,toll,ite_eq_right h,cost_mean hn hw]
 
 theorem mean_const (hn : ∑ i, p i = 1) (t : ℕ) (c : ℝ) :
     mean p t (fun _ => c) = c := av_const p t hn _
@@ -126,10 +125,10 @@ theorem charge_step (hm : 0 < m) (hj : 0 < j) (le : j ≤ k) (hp : ∀ i, 0 < p 
       mean p t (fun w => toll p m (top m j w)) := by
   have d := dominance hp hj le m t (charge_inc hp m)
   rw [mean_neg,mean_neg,neg_le_neg_iff] at d
-  apply le_trans _ (add_le_add_left d _)
+  apply le_trans _ (add_le_add_right d _)
   unfold actual misses
   rw [total_step hn,mean_step p t (reserve p m k),add_assoc,add_assoc]
-  apply add_le_add_left
+  apply add_le_add_right
   rw [← mean_add,← mean_add]
   apply mean_valid hp
   intro w hw

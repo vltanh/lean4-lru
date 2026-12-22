@@ -1,4 +1,9 @@
-import Lru.Insertion
+module
+
+public import Lru.Insertion
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -38,7 +43,7 @@ include hp hn in
 theorem block_exact {k : ℕ} (hk : 0 < k) (n d : ℕ) :
     (n:ℝ)*(avg p d distinct - k) ≤ d*avg p n (OPT hk) := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     have z := off_nn hp hn hk n
     by_cases step : d=0
     · simp [step,avg,distinct]
@@ -74,8 +79,8 @@ theorem real_block {k : ℕ} (hk : 0 < k) (n : ℕ) {t : ℝ} (pt : 0 ≤ t) :
     have m := pow_le_pow_left₀ (sub_nonneg.mpr u) (show 1-p i ≤ exp (-p i) by
       linarith [add_one_le_exp (-p i)]) d
     have q := mul_le_mul m (show 1-p i*r ≤ exp (-p i*r) by linarith [add_one_le_exp (-p i*r)])
-      (sub_nonneg.mpr (mul_le_one₀ u a b)) (by positivity)
-    rw [← exp_nat_mul,← exp_add,show (d:ℝ)* -p i + -p i*r = -p i*t by unfold r;ring] at q
+      (sub_nonneg.mpr ((mul_le_of_le_one_left a u).trans b)) (by positivity)
+    rw [← exp_natCast_mul,← exp_add,show (d:ℝ)* -p i + -p i*r = -p i*t by unfold r;ring] at q
     rw [pow_succ]
     unfold y; linarith only [q]
   have w := block_exact hp hn hk n (d+1)

@@ -1,4 +1,4 @@
-Checked 1203 theorem declarations including auxiliaries in 83 project modules.
+Checked 1835 declarations in Lru and Palomar.Solution.
 'Lru.reconstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lru.Witness.arbitrary_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -75,12 +75,12 @@ constructor:
     (card : ∀ (w : Lru.Word), Finset.card (F w) = min m (List.toFinset w).card)
     (equiv : ∀ (a b : ℕ) (w : Lru.Word) (x : ℕ), (Equiv.swap a b) x ∈ F (Lru.Exchange.exchange k a b w) ↔ x ∈ F w) :
     Lru.Exchange.Predictor m k F
-def Lru.Exchange.Increasing : {n : ℕ} → (Fin n → ℝ) → (Lru.Cache → ℝ) → Prop :=
+@[expose] def Lru.Exchange.Increasing : {n : ℕ} → (Fin n → ℝ) → (Lru.Cache → ℝ) → Prop :=
 fun {n} p U =>
   ∀ (s : Lru.Cache) (a b : ℕ),
     s ⊆ Finset.range n →
       a < n → a ∉ s → b ∈ s → Lru.Exchange.extend p b ≤ Lru.Exchange.extend p a → U s ≤ U (insert a (Finset.erase s b))
-def Lru.Exchange.guarantees : ℕ → ℝ → Set ℝ :=
+@[expose] def Lru.Exchange.guarantees : ℕ → ℝ → Set ℝ :=
 fun k r =>
   {c |
     ∀ (n : ℕ) (p : Fin n → ℝ) (m t : ℕ),
@@ -153,7 +153,7 @@ Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a
       (∀ (i : Fin n), 0 < p i) →
         ∑ i, p i = 1 →
           ∀ (t : ℕ),
-            let L := Lru.Price.avg p t (Lru.Price.LRU m);
+            have L := Lru.Price.avg p t (Lru.Price.LRU m);
             Lru.Exchange.actual p m k t + Lru.Exchange.mean p t (Lru.Exchange.reserve p m k) + Lru.Exchange.cold p m t +
                 (L - Lru.Exchange.cold p m t) ^ 2 / Lru.Exchange.duration p m t ≤
               2 * L
@@ -163,9 +163,9 @@ Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a
       ∀ (hm : 0 < m),
         0 < k →
           ∀ (t : ℕ),
-            let L := Lru.Price.avg p t (Lru.Price.LRU m);
-            let O := Lru.Price.avg p t (Lru.Price.OPT hm);
-            let h := Lru.Price.subsetEntropy p m;
+            have L := Lru.Price.avg p t (Lru.Price.LRU m);
+            have O := Lru.Price.avg p t (Lru.Price.OPT hm);
+            have h := Lru.Price.subsetEntropy p m;
             Lru.Exchange.actual p m k t ≤ 2 * L ∧
               Lru.Exchange.actual p m k t + Lru.Exchange.cold p m t ≤ 2 * Lru.Price.entropyFactor p m * O ∧
                 2 * L ≤ 12 * (1 + h) * O ∧
@@ -174,9 +174,9 @@ Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a
   0 < k →
     ∀ (t : ℕ),
       (m + 1) * m ^ 2 ≤ t →
-        let p := Lru.Price.uniform m;
-        let O := Lru.Price.avg p t (Lru.Price.OPT ⋯);
-        let L := Lru.Price.avg p t (Lru.Price.LRU m);
+        have p := Lru.Price.uniform m;
+        have O := Lru.Price.avg p t (Lru.Price.OPT ⋯);
+        have L := Lru.Price.avg p t (Lru.Price.LRU m);
         Lru.Price.subsetEntropy p m = Real.log ↑m / Real.log 2 ∧
           L = Lru.Exchange.actual p m k t ∧ (1 + Lru.Price.subsetEntropy p m) * O ≤ 12 * Lru.Exchange.actual p m k t
 @Lru.Exchange.hit_square : ∀ {m k j n : ℕ} {p : Fin n → ℝ},
@@ -215,7 +215,7 @@ Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a
       0 < m →
         0 < k →
           0 < t →
-            let L := Lru.Price.avg p t (Lru.Price.LRU m);
+            have L := Lru.Price.avg p t (Lru.Price.LRU m);
             Lru.Exchange.actual p m k t ≤ 2 * L - L ^ 2 / ↑t
 @Lru.Rank.rank_comparison : ∀ {m k : ℕ},
   0 < m →
@@ -225,7 +225,7 @@ Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a
             Lru.Rank.before m k w + Lru.Rank.afterRank m k w ∧
           Lru.Rank.afterRank m k w ≤ Lru.Rank.before m k w
 @Lru.Rank.twice : ∀ {m k : ℕ}, 0 < m → 0 < k → ∀ (w : Lru.Word), Lru.Rank.misses m k w ≤ 2 * Lru.Rank.before m k w
-@Lru.Posterior.set_score : ∀ {I J : Type} [inst : Fintype I] [inst_1 : DecidableEq I] [inst_2 : Fintype J] (c : I → ℕ)
+@Lru.Posterior.set_score : ∀ {I J : Type} [inst : Fintype I] [DecidableEq I] [inst_2 : Fintype J] (c : I → ℕ)
   (G : J → Finset I) [inst_3 : Fintype (Equiv.Perm I)] (p : I → ℝ),
   (∀ (i : I), 0 < p i) →
     ∀ (T S : Finset I),
@@ -241,7 +241,7 @@ Lru.Exchange.invol : ∀ (k a b : ℕ) (w : Lru.Word), Lru.Exchange.exchange k a
           Lru.Price.entropyFactor p k ≤ Lru.Price.generalFactor k (Lru.Price.subsetEntropy p k) ∧
             (k ≤ 2 ∨ Lru.Price.subsetEntropy p k ≤ 2 / 3 →
               Lru.Price.entropyFactor p k ≤ 1 + Lru.Price.subsetEntropy p k)
-def Lru.Price.entropyFactor : {I : Type} → [inst : Fintype I] → (I → ℝ) → ℕ → ℝ :=
+@[expose] def Lru.Price.entropyFactor : {I : Type} → [Fintype I] → (I → ℝ) → ℕ → ℝ :=
 fun {I} [Fintype I] p k =>
   if k = 1 ∨ Fintype.card I ≤ k then 1
   else
@@ -249,15 +249,15 @@ fun {I} [Fintype I] p k =>
     else
       if Lru.Price.subsetEntropy p k ≤ 2 / 3 then 1 + Lru.Price.subsetEntropy p k
       else Lru.Price.generalFactor k (Lru.Price.subsetEntropy p k)
-def Lru.Price.generalFactor : ℕ → ℝ → ℝ :=
+@[expose] def Lru.Price.generalFactor : ℕ → ℝ → ℝ :=
 fun k h => min (↑k) (min (6 * (1 + h)) (16 + 7 / 2 * (h * Real.log 2)))
 @Lru.Price.uniform_comparison : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {k : ℕ},
   Fintype.card I = k + 1 →
     ∀ (two : 2 ≤ k) (N : ℕ),
       (k + 1) * k ^ 2 ≤ N →
-        let p := Lru.Price.uniform k;
-        let O := Lru.Price.avg p N (Lru.Price.OPT ⋯);
-        let L := Lru.Price.avg p N (Lru.Price.LRU k);
+        have p := Lru.Price.uniform k;
+        have O := Lru.Price.avg p N (Lru.Price.OPT ⋯);
+        have L := Lru.Price.avg p N (Lru.Price.LRU k);
         Lru.Price.subsetEntropy p k = Real.log ↑k / Real.log 2 ∧
           (1 + Lru.Price.subsetEntropy p k) * O ≤ 12 * L ∧ L ≤ Lru.Price.entropyFactor p k * O
 Lru.Price.entropy_coefficients :
@@ -268,7 +268,7 @@ Lru.Price.entropy_coefficients :
     ∑ i, p i = 1 →
       ∀ (hk : 0 < k) (N : ℕ),
         (1 + Lru.Price.subsetEntropy p k) * Lru.Price.avg p N (Lru.Price.OPT hk) < Lru.Price.avg p N (Lru.Price.LRU k) →
-          let h := Lru.Price.subsetEntropy p k;
+          have h := Lru.Price.subsetEntropy p k;
           3 ≤ k ∧
             k < Fintype.card I ∧
               2 / 3 < h ∧
@@ -370,11 +370,13 @@ Lru.Price.constant_bounds : Lru.Price.optimalConstant ∈ Set.Icc 1 6
                 2233 * (1 + Real.log (Lru.Price.width p H)) * Lru.Price.avg p n (Lru.Price.OPT hk) ∧
               2233 * (1 + Real.log (Lru.Price.width p H)) * Lru.Price.avg p n (Lru.Price.OPT hk) ≤
                 4466 * (1 + Lru.Price.subsetEntropy p H.card) * Lru.Price.avg p n (Lru.Price.OPT hk)
-@Lru.Price.ordinary_sharp : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {k : ℕ}
-  (size : Fintype.card I = k + 1) (two : 2 ≤ k) (n : ℕ),
-  (k + 1) * k ^ 2 ≤ n →
-    (1 + Lru.Price.subsetEntropy (Lru.Price.uniform k) k) * Lru.Price.avg (Lru.Price.uniform k) n (Lru.Price.OPT ⋯) ≤
-      12 * Lru.Price.avg (Lru.Price.uniform k) n (Lru.Price.LRU k)
+@Lru.Price.ordinary_sharp : ∀ {I : Type} [inst : DecidableEq I] [inst_1 : Fintype I] {k : ℕ},
+  Fintype.card I = k + 1 →
+    ∀ (two : 2 ≤ k) (n : ℕ),
+      (k + 1) * k ^ 2 ≤ n →
+        (1 + Lru.Price.subsetEntropy (Lru.Price.uniform k) k) *
+            Lru.Price.avg (Lru.Price.uniform k) n (Lru.Price.OPT ⋯) ≤
+          12 * Lru.Price.avg (Lru.Price.uniform k) n (Lru.Price.LRU k)
 [0, 2]
 [1, 2, 3]
 [0, 2, 3]

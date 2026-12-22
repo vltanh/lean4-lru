@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360"
+     role="img" aria-labelledby="title description">
+  <title id="title">From prediction to a cache hit</title>
+  <desc id="description">The sharp lower guarantee for cache hits is the square of prediction accuracy. With one slot and a page A of probability 80%, the chance that both the previous and the next requests are A is 64%. Two other requests account for 4% of pairs, and hit only if they request the same page.</desc>
+  <rect width="960" height="360" rx="12" fill="#f7fafb"/>
+  <path d="M486 24V336" stroke="#c7d5dc"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#17384b" font-size="15">
+    <g font-size="21" font-weight="bold">
+      <text x="36" y="39">Sharp guarantee for K ≥ 2</text>
+      <text x="521" y="39">One slot, independent requests</text>
+    </g>
+    <text x="98" y="73">Cache hit rate</text>
+    <text x="268" y="341" text-anchor="middle">Prediction accuracy</text>
+    <path d="M98 86H438 M98 136H438 M98 186H438 M98 236H438
+             M183 86V286 M268 86V286 M353 86V286 M438 86V286"
+          fill="none" stroke="#d7e3e8"/>
+    <path d="M98 86V286H438" fill="none" stroke="#496578" stroke-width="1.6"/>
+    <g text-anchor="end" fill="#405b69">
+      <text x="87" y="91">100%</text>
+      <text x="87" y="141">75%</text>
+      <text x="87" y="191">50%</text>
+      <text x="87" y="241">25%</text>
+      <text x="87" y="291">0%</text>
+    </g>
+    <g text-anchor="middle" fill="#405b69">
+      <text x="98" y="311">0%</text>
+      <text x="183" y="311">25%</text>
+      <text x="268" y="311">50%</text>
+      <text x="353" y="311">75%</text>
+      <text x="438" y="311">100%</text>
+    </g>
+    <path d="M98 158H370V286" fill="none" stroke="#ac4c15" stroke-width="1.8" stroke-dasharray="5 4"/>
+    <path d="M98 286Q268 286 438 86" stroke="#067665" stroke-width="4" fill="none"/>
+    <circle cx="370" cy="158" r="7" fill="#b44d0d" stroke="#fff" stroke-width="2"/>
+    <text x="261" y="144" text-anchor="middle" fill="#973d0a" font-size="19" font-weight="bold">80% → 64%</text>
+    <text x="315" y="222" font-size="20" font-style="italic" fill="#046957">r²</text>
+
+    <g text-anchor="middle">
+      <text x="740" y="71">Next request</text>
+      <text x="718" y="98">A</text>
+      <text x="828" y="98" font-size="14">Other</text>
+      <text transform="translate(548 219) rotate(-90)">Previous request</text>
+      <text x="598" y="202">A</text>
+      <text x="598" y="312" font-size="14">Other</text>
+      <rect x="630" y="110" width="220" height="220" fill="#d8e5eb"/>
+      <rect x="630" y="110" width="176" height="176" fill="#067665"/>
+      <rect x="806" y="286" width="44" height="44" fill="#ffdbb6"/>
+      <path d="M630 286H850 M806 110V330" stroke="white" stroke-width="2"/>
+      <text x="718" y="198" font-size="32" font-weight="bold" fill="white">64%</text>
+      <text x="718" y="225" fill="white">Hit on A</text>
+      <text x="828" y="203" font-size="14">16%</text>
+      <text x="718" y="313">16%</text>
+      <text x="828" y="313" fill="#853509">4%</text>
+    </g>
+  </g>
+</svg>

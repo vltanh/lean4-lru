@@ -1,4 +1,9 @@
-import Lru.Block
+module
+
+public import Lru.Block
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -28,10 +33,10 @@ theorem missing_bound (pt : 0 < θ) (hk : 0 < H.card) {u : ℝ} (pu : 0 < u)
   apply le_of_mul_le_mul_left _ pu
   rw [mul_sum]
   apply (sum_le_sum (s:=H) (f:=fun i => u*y p θ i) (g:=fun i => f i*exp (-f i)) (fun i hi =>
-    by dsimp only;rw [show y p θ i = exp (-f i) by simp [f,y]]
+    by rw [show y p θ i = exp (-f i) by simp [f,y]]
        exact mul_le_mul_of_nonneg_right (low i hi) (exp_pos _).le)).trans
   change _ ≤ u*(c*(1+1/u)*exp (-u))
-  rw [show u*(c*(1+1/u)*exp (-u))=c*((u+1)*exp (-u)) by field_simp; ring]
+  rw [show u*(c*(1+1/u)*exp (-u))=c*((u+1)*exp (-u)) by field_simp]
   linarith only [w,z,mul_pos hc (exp_pos (-f j))]
 
 omit [DecidableEq I] in

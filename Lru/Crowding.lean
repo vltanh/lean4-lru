@@ -1,4 +1,9 @@
-import Lru.Credit
+module
+
+public import Lru.Credit
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -41,7 +46,7 @@ theorem entropy_band {s : Finset I} {k : ℕ} (le : s.card ≤ k) (ne : s.Nonemp
     have a := mul_le_mul_of_nonneg_left g (div_pos pi pz).le
     rw [log_div pi.ne' pq.ne'] at a
     rw [log_div pz.ne' pq.ne',log_div pi.ne' pz.ne']
-    have d : p i/z * (1/(p i/q)) = q/z := by field_simp;ring
+    have d : p i/z * (1/(p i/q)) = q/z := by field_simp
     linarith only [a,congrArg (fun x => c*x) d]
   have h := (sum_le_sum term).trans ub
   have n : ∑ i ∈ s, p i/z = 1 := by
@@ -49,7 +54,7 @@ theorem entropy_band {s : Finset I} {k : ℕ} (le : s.card ≤ k) (ne : s.Nonemp
   rw [sum_sub_distrib,← sum_mul,← mul_sum,sum_sub_distrib,n,sum_const,nsmul_eq_mul,one_mul] at h
   have l := log_le_sub_one_of_pos (show 0 < m*c/(z/q) by positivity)
   rw [log_div (by positivity) (by positivity)] at l
-  have d : m*c/(z/q)=c*(m*(q/z)) := by field_simp;ring
+  have d : m*c/(z/q)=c*(m*(q/z)) := by field_simp
   rw [d] at l
   apply (log_le_iff_le_exp (show 0 < m*c by positivity)).mp
   unfold m at *
@@ -78,10 +83,10 @@ theorem missing_part {H : Finset I} {θ : ℝ} {k : ℕ} (size : H.card ≤ k) (
   apply le_of_mul_le_mul_left _ pu
   rw [mul_sum]
   apply (sum_le_sum (s:=H) (f:=fun i => u*y p θ i) (g:=fun i => f i*exp (-f i)) (fun i hi =>
-    by dsimp only;rw [show y p θ i = exp (-f i) by simp [f,y]]
+    by rw [show y p θ i = exp (-f i) by simp [f,y]]
        exact mul_le_mul_of_nonneg_right (low i hi) (exp_pos _).le)).trans
   change _ ≤ u*(c*(1+1/u)*exp (-u))
-  rw [show u*(c*(1+1/u)*exp (-u))=c*((u+1)*exp (-u)) by field_simp; ring]
+  rw [show u*(c*(1+1/u)*exp (-u))=c*((u+1)*exp (-u)) by field_simp]
   linarith only [w,z,mul_pos hc (exp_pos (-f j))]
 
 /-- A pair of scalar inequalities excludes m probabilities within factor b.

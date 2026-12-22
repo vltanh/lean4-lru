@@ -1,4 +1,9 @@
-import Lru.Envelope
+module
+
+public import Lru.Envelope
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -42,7 +47,7 @@ theorem flux (ht : 0 < t) (i : I) :
     rw [e]
     by_cases a : i ∈ s
     · simp [diff,insert_eq_of_mem a,a]
-    rw [if_neg a]
+    rw [ite_eq_right a]
     have y : p i * diff f i s ≤ g s :=
       single_le_sum (f:=fun j => p j * diff f j s)
         (fun j _ => mul_nonneg (hp j).le (sub_nonneg.mpr (gate_mono u k (subset_insert j s))))

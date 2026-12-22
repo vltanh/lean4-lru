@@ -1,17 +1,15 @@
-import Lru.Six
-import Lru.Leading
-import Lru.TwoThirds
+module
+
+public import Lru.Six
+public import Lru.Leading
+public import Lru.TwoThirds
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
 variable {I : Type} [DecidableEq I] [Fintype I]
-
-
-/-- All constants valid simultaneously for the entropy values in a given set. -/
-def valid (E : Set ℝ) : Set ℝ := {C | ∀ (J : Type) [DecidableEq J] [Fintype J]
-    (p : J → ℝ), (∀ i, 0 < p i) → ∑ i, p i = 1 → ∀ (k : ℕ) (hk : 0 < k) (n : ℕ),
-    subsetEntropy p k ∈ E →
-    avg p n (LRU k) ≤ C*(1+subsetEntropy p k)*avg p n (OPT hk)}
 
 theorem unavoidable {E : Set ℝ} (zero : 0 ∈ E) {C : ℝ} (ok : C ∈ valid E) : 1 ≤ C := by
   have hk : 0 < 1 := Nat.one_pos
@@ -32,7 +30,7 @@ theorem sparse_optimal : IsLeast (valid (Set.Iic (1/2))) 1 := by
     exact ordinary_sparse hp hn hk n h
   · exact fun _ h => unavoidable (by norm_num : (0:ℝ) ∈ Set.Iic (1/2)) h
 
-/-- The old half-bit class is contained in the two-thirds-bit class. -/
+/-- The half-bit class is contained in the two-thirds-bit class. -/
 theorem two_thirds_optimal : IsLeast (valid (Set.Iic (2/3))) 1 := by
   constructor
   · intro J eq ft p hp hn k hk n h
@@ -47,7 +45,7 @@ theorem counterexample_region {p : I → ℝ} (hp : ∀ i, 0 < p i) (hn : ∑ i,
     3 ≤ k ∧ k < Fintype.card I ∧ 2/3 < subsetEntropy p k ∧ 1+subsetEntropy p k < k := by
   have a : ¬(k ≤ 2 ∨ subsetEntropy p k ≤ 2/3) :=
     fun h => not_lt_of_ge (ordinary_cases hp hn hk n h) violation
-  push_neg at a
+  push Not at a
   refine ⟨by omega,?_,a.2,?_⟩
   · by_contra! small
     rw [show LRU k = distinct (I:=I) from funext (fit small)] at violation
@@ -74,8 +72,6 @@ theorem ordinary_best {p : I → ℝ} (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1
   have nn := off_nn hp hn hk n
   rw [min_mul_of_nonneg _ _ nn,min_mul_of_nonneg _ _ nn]
   exact le_min (det_bound hp hk n) (le_min (ordinary_six hp hn hk n) (ordinary_leading hp hn hk n))
-
-noncomputable def optimalConstant := sInf (valid Set.univ)
 
 theorem constant_bounds : optimalConstant ∈ Set.Icc 1 6 := by
   have b : 1 ∈ lowerBounds (valid Set.univ) := fun _ => unavoidable (Set.mem_univ _)

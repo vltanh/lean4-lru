@@ -1,21 +1,18 @@
-import Lru.Witness
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.FieldSimp
+module
+
+public import Lru.Witness
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.FieldSimp
+
+@[expose] public section
 
 /-! A variable-length observation family. The calculations use weights
 rather than probabilities, since the normalization cancels. -/
 namespace Lru.Witness
 noncomputable section
-
-def base : Word := [1,1,0,0,2,0]
-def gaps : ℕ → List Word
-  | 0 => [base]
-  | n+1 => (gaps n).map (0 :: ·) ++ (gaps n).map (1 :: ·)
-def tailObs (n : ℕ) : List (Option ℕ) :=
-  List.replicate n none ++ [some 1,some 1,none,some 0,some 2,some 0]
 
 theorem unique_gaps (n : ℕ) : (gaps n).Nodup := by
   induction n with
@@ -42,7 +39,7 @@ theorem shape (n : ℕ) {w : Word} (hw : w ∈ gaps n) :
     rcases hw with ⟨v,hv,rfl⟩|⟨v,hv,rfl⟩
     · obtain ⟨⟨p,rfl⟩,a,b,c⟩ := ih hv
       refine ⟨⟨0::p,rfl⟩,?_⟩
-      simp [List.count_cons] at a b c ⊢; omega
+      simp at a b c ⊢; omega
     · obtain ⟨⟨p,rfl⟩,a,b,c⟩ := ih hv
       refine ⟨⟨1::p,rfl⟩,?_⟩
       simp only [List.count_cons,beq_iff_eq]; split_ifs <;> omega
@@ -75,9 +72,9 @@ theorem gaps_spec (n : ℕ) (w : Word) :
         · subst a; simp [c] at he
       rintro (⟨v,hv,rfl,rfl⟩|⟨v,hv,rfl,rfl⟩)
       · obtain ⟨hw,eq⟩ := (ih v).mpr hv
-        exact ⟨⟨by simp,hw⟩,if_pos (shape n hv).2.1,eq⟩
+        exact ⟨⟨by simp,hw⟩,ite_eq_left (shape n hv).2.1,eq⟩
       · obtain ⟨hw,eq⟩ := (ih v).mpr hv
-        exact ⟨⟨by simp,hw⟩,if_pos (shape n hv).2.2.1,eq⟩
+        exact ⟨⟨by simp,hw⟩,ite_eq_left (shape n hv).2.2.1,eq⟩
 
 theorem amplified_fiber (n : ℕ) (w : Word) :
     Legal w ∧ observe 2 w = some 2 :: tailObs n ↔ w ∈ (gaps n).map (2::·) := by
@@ -109,16 +106,12 @@ theorem amplified_outcomes (R : Rule 2 2) (n : ℕ) (p w : Word)
   have z : guards 0 = ∅ := by simp [guards]
   constructor
   · simpa only [base,z,blocks,Finset.toList_empty,List.flatMap_nil,List.replicate_succ,
-        List.replicate_zero,List.append_assoc,List.cons_append,List.nil_append] using f
+        List.replicate_zero,List.append_assoc,List.cons_append,List.nil_append] using! f
   have g (u : Word) : pin (u ++ [1] ++ [1] ++ [0] ++ [0] ++ [2] ++ [0]) = {1,0} := by
-    rw [pin,if_pos (by simp),other_snoc]; simp
+    rw [pin,ite_eq_left (by simp),other_snoc]; simp
   have m := g (p ++ [2] ++ q)
   rw [List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc,List.append_assoc,List.append_assoc,List.append_assoc] at m
   exact m
-
-def wt (a b c : ℝ) (x : ℕ) := if x=0 then a else if x=1 then b else c
-def pr (a b c : ℝ) (w : Word) := (w.map (wt a b c)).prod
-def total (n : ℕ) (a b c : ℝ) := (((gaps n).map (2::·)).map (pr a b c)).sum
 
 theorem likelihood_formula (n : ℕ) (a b c : ℝ) :
     total n a b c = (a*b*c)^2 * a * (a+b)^n := by

@@ -1,4 +1,9 @@
-import Lru.Window
+module
+
+public import Lru.Window
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology

@@ -9,3 +9,6 @@
 __pycache__/
 /build/
 /.lake/
+/notes
+/CLAUDE.md
+/.vscode

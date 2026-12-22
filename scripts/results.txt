@@ -1,7 +1,7 @@
-python3 checks/learner.py
+python3 scripts/learner.py
 Decoding, test logic and admission checked on 198190 tests
 Expanding schedule and large-label transitions checked
-python3 checks/verify.py
+python3 scripts/verify.py
 All 6561 words checked. Consistent histories and resident sets: [('CABBAACA', 'AC'), ('CBBBAACA', 'AC')]
 Next A, B, C conditional probabilities: 2/5 8/25 7/25
 Full-state collision checked from empty and with common warm prefix.
@@ -11,7 +11,7 @@ Cold residence time, upper bound: 3929326.136925905
 Time-average cold core count, upper bound: 0.0003910992304109842
 Timeout miss rate, upper bound: 0.0015113867198187228
 Timeout additive cost, upper bound: 43615.821585922684
-python3 checks/rank.py
+python3 scripts/rank.py
 Cold residence time, upper bound: 3929326.136925905
 Time-average cold core count, upper bound: 0.0003910992304109842
 Timeout miss rate, upper bound: 0.0015113867198187228
@@ -20,13 +20,13 @@ Protected cold pages, lower bound: 14.928134712538318
 LRU-2, miss rate lower bound: 0.003983645614769563
 Certified ratio > 2.635 against the timeout policy
 Cold-start expected count ratio > 2.04 for N >= 100,000,000
-python3 checks/independent.py
+python3 scripts/independent.py
 Posterior verified. Collision preserved on 4096 common prefixes.
 Independent lower bound on protected cold pages = 14.9312635519508062128671935577223005972728199125943815348197
 Independent miss rate lower bound = 0.00398425576286092164837503774526565924283791339949188407465282
-python3 checks/returns.py
+python3 scripts/returns.py
 Checked 174,762 trace and capacity combinations and five exact laws.
-python3 checks/transfer.py
+python3 scripts/transfer.py
 K=1: 171 observations of length 8, posterior comparison passed.
 K=2: 2079 observations of length 8, posterior comparison passed.
 K=3: 5811 observations of length 8, posterior comparison passed.
@@ -39,7 +39,7 @@ n=3, m=3, lengths 0..8: 9841 words, 4 laws, K=[1, 2, 3, 5, 9].
 n=4, m=3, lengths 0..7: 21845 words, 4 laws, K=[1, 2, 3, 5, 9].
 Verified 475290 word/capacity/history-length cases.
 Passed all hit thresholds, quadratic corrections and hit-rate squares for J <= K.
-python3 checks/tables.py
-Passed exact arithmetic checks of 7 entropy and 14 block intervals from paper/main.tex.
-python3 checks/paper.py
+python3 scripts/tables.py
+Passed exact arithmetic checks of entropy and block intervals from docs/paper/main.tex.
+python3 scripts/paper.py
 Verified the simulation and production tables against the archived CSV files.

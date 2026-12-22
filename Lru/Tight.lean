@@ -1,4 +1,9 @@
-import Lru.Sparse
+module
+
+public import Lru.Sparse
+
+@[expose] public section
+
 namespace Lru.Price.Split
 noncomputable section
 open Finset
@@ -16,7 +21,7 @@ theorem race_tight {i : I} (hi : i ∉ S) (f : I → List I → ℝ) {c : ℝ} (
   apply stop (insert i S) hp hn _ _ (by rw [race];positivity) _ _ n
   · intro x hx w
     simp only [mem_insert,not_or] at hx
-    rw [race,if_neg hx.1,if_neg hx.2]
+    rw [race,ite_eq_right hx.1,ite_eq_right hx.2]
   intro m
   rw [sum_insert hi,show (fun w => race S i f (i::w))=(fun _ => (0:ℝ)) by funext; simp [race],
     av_const p m hn,mul_zero,zero_add]
@@ -49,7 +54,7 @@ theorem near_tight {y i : I} (hy : y ∈ S) (hi : i ∉ S) (n : ℕ) :
   apply race_tight S hp hn hi _ (mass_nn _ hp) _ n
   intro m
   rw [← sum_erase_add _ _ hy]
-  simp only [av_const p m hn,if_true,mul_zero,add_zero]
+  simp only [av_const p m hn,ite_true,mul_zero,add_zero]
   exact le_of_eq (sum_congr rfl (fun x hx => by simp [(mem_erase.mp hx).1]))
 
 include hp hn in
@@ -66,7 +71,7 @@ theorem tighter_extra (n : ℕ) : avg p n (extra S) ≤ n*changes p S*weights p 
       unfold weights;rw [mul_sum]
       apply sum_le_sum
       intro i hi
-      simp only [if_neg (mem_compl.mp hi)]
+      simp only [ite_eq_right (mem_compl.mp hi)]
       apply (mul_le_mul_of_nonneg_left (double_tight S hp hn (mem_compl.mp hi) n) (hp i).le).trans
       rw [← mul_div_assoc,mul_div_cancel₀ _ (hp i).ne',mul_one_div]
     push_cast; linarith only [step,ih]
@@ -84,8 +89,8 @@ theorem tighter_bad (n : ℕ) :
   rw [bd,sum_mul,← sum_add_distrib]
   apply sum_le_sum
   intro y hy
-  simp only [if_pos hy,bad,av_sum,loss,av_add,sum_add_distrib,mul_add]
-  apply add_le_add_right
+  simp only [ite_eq_left hy,bad,av_sum,loss,av_add,sum_add_distrib,mul_add]
+  apply add_le_add_left
   unfold weights
   rw [mul_sum,mul_sum]
   apply sum_le_sum

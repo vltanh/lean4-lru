@@ -1,5 +1,10 @@
-import Lru.Grouped
-import Lru.TwoSlots
+module
+
+public import Lru.Grouped
+public import Lru.TwoSlots
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Split
@@ -12,7 +17,7 @@ theorem grouped_cost {d x m f : ℝ} (pd : 0 ≤ d) (ld : d ≤ 3/14)
   have prod : (1-d)*(1-d^2)*(m*f) ≤ d^2 := by
     have a := mul_le_mul massle fac
       (mul_nonneg (by linarith) pf) (mul_nonneg pd px.le)
-    rw [show d*x*(d/x)=d^2 by field_simp;ring] at a
+    rw [show d*x*(d/x)=d^2 by field_simp] at a
     linarith only [a]
   have front : m*f ≤ 27/20*d^2 := by
     have low : 20/27 ≤ (1-d)*(1-d^2) := by

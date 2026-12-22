@@ -1,4 +1,8 @@
-import Lru.Constant
+module
+
+public import Lru.Constant
+
+@[expose] public section
 
 /-!
 The likelihood of the visible labels and the independent choices at
@@ -60,7 +64,7 @@ theorem prefer (a b : I) (ne : a ≠ b) (counts : c b ≤ c a)
     · subst i; rwa [ra]
     rw [same i ha (fun e => hb (e ▸ hi))]
   have rn (j : J) : 0 ≤ ∑ i ∈ G j, r i := sum_nonneg fun i _ => (pos _).le
-  exact mul_le_mul main (prod_le_prod (fun j _ => rn j) (fun j _ => each j))
+  exact mul_le_mul main (prod_le_prod₀ (fun j _ => rn j) (fun j _ => each j))
     (prod_nonneg fun j _ => rn j) (prod_nonneg fun i _ => pow_nonneg (pos i).le _)
 
 variable [Fintype (Perm I)] (p : I → ℝ)
@@ -107,9 +111,9 @@ theorem set_score (hp : ∀ i, 0 < p i) (T S : Finset I) (sz : T.card = S.card)
   let U := S ∩ T
   have us : U ⊆ S := inter_subset_left
   have ut : U ⊆ T := inter_subset_right
-  have eq : (S \ U).card = (T \ U).card := by rw [card_sdiff us,card_sdiff ut,sz]
+  have eq : (S \ U).card = (T \ U).card := by rw [card_sdiff_of_subset us,card_sdiff_of_subset ut,sz]
   rw [← sum_sdiff (f:=f) us,← sum_sdiff (f:=f) ut]
-  apply add_le_add_right
+  apply add_le_add_left
   by_cases ne : (S \ U).Nonempty
   · obtain ⟨b,hb,high⟩ := exists_max_image (S \ U) f ne
     obtain ⟨bs,bu⟩ := mem_sdiff.mp hb

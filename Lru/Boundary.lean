@@ -1,4 +1,9 @@
-import Lru.Flux
+module
+
+public import Lru.Flux
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -84,7 +89,7 @@ def speed (p : I → ℝ) (H u : Finset I) (t : ℝ) :=
 
 theorem dBank (H : Finset I) (t : ℝ) : HasDerivAt (bank p H u) (speed p H u t) t := by
   have d : HasDerivAt (D p u H.card) (rate p u H.card t) t := derive ..
-  exact (d.const_mul _).sub (HasDerivAt.sum (fun i _ => dReserve u H.card _ t i))
+  exact (d.const_mul _).sub (HasDerivAt.fun_sum (fun i _ => dReserve u H.card _ t i))
 
 include hp in
 theorem speed_ge (H : Finset I) (pt : 0 < t) :

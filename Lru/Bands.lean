@@ -1,4 +1,9 @@
-import Lru.Gate
+module
+
+public import Lru.Gate
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -74,13 +79,13 @@ theorem fast {x : ℝ} (hb : 1 ≤ b) (hx : L b < x) :
   have pb : 0 < b := by linarith
   have a : x ≤ 12*exp (x/12-1) := by linarith [add_one_le_exp (x/12-1)]
   have c := pow_le_pow_left₀ px.le a 3
-  rw [mul_pow,← exp_nat_mul,show (↑(3:ℕ):ℝ)*(x/12-1) = x/4-3 by push_cast;ring] at c
+  rw [mul_pow,← exp_natCast_mul,show (↑(3:ℕ):ℝ)*(x/12-1) = x/4-3 by push_cast;ring] at c
   have d : b ≤ exp (x/4-5) := (log_le_iff_le_exp pb).mp (by unfold L at hx;linarith)
   have e := mul_le_mul c d pb.le (by positivity)
   rw [mul_assoc,← exp_add,show x/4-3+(x/4-5)=x/2-8 by ring,exp_sub] at e
   have h8 : 1920 ≤ exp 8 := by
     have z := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 1/16+1) (add_one_le_exp (1/16:ℝ)) 128
-    rw [← exp_nat_mul,show (↑(128:ℕ):ℝ)*(1/16) = 8 by norm_num] at z
+    rw [← exp_natCast_mul,show (↑(128:ℕ):ℝ)*(1/16) = 8 by norm_num] at z
     exact le_trans (by norm_num) z
   have f : x^3*b*1920 ≤ 12^3*exp (x/2) := by
     rw [← mul_div_assoc] at e
@@ -88,7 +93,6 @@ theorem fast {x : ℝ} (hb : 1 ≤ b) (hx : L b < x) :
   have g : 10 ≤ exp (x/2) := by
     unfold L at hx;linarith [log_nonneg hb,add_one_le_exp (x/2)]
   field_simp
-  rw [le_div_iff₀ (by positivity)]
   linarith
 
 def G (p : I → ℝ) (H u : Finset I) (k : ℕ) (t : ℝ) :=
@@ -139,6 +143,6 @@ theorem boundG (hp : ∀ i, 0 < p i) (hb : 1 ≤ b) (group : Bands p H b)
   unfold w
   rw [← mul_sum]
   exact (mul_le_mul_of_nonneg_left iv (by positivity : 0 ≤ 1/b*d)).trans
-    (by field_simp; rw [div_le_iff₀ pb]; linarith)
+    (by field_simp; exact le_rfl)
 end
 end Lru.Price

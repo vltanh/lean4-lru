@@ -1,4 +1,8 @@
-import Lru.Likelihood
+module
+
+public import Lru.Likelihood
+
+@[expose] public section
 
 /-! The fixed i.i.d. law on chronological words, identified with Price.avg. -/
 namespace Lru.Exchange
@@ -47,8 +51,6 @@ theorem reindex (hk : 0 < k) (ha : a < n) (hb : b < n) (t : ℕ) (f : Word → �
     (fun _ => legal_exchange hk ha hb) (fun _ => legal_exchange hk ha hb)
     (fun _ _ => invol ..) (fun _ _ => invol ..) (fun _ _ => rfl)
 
-def extend (p : Fin n → ℝ) (x : ℕ) : ℝ := if h : x < n then p ⟨x,h⟩ else 1
-
 @[simp] theorem extend_val (p : Fin n → ℝ) (i : Fin n) : extend p i.val = p i := by
   simp [extend]
 
@@ -58,8 +60,6 @@ theorem extend_pos (hp : ∀ i, 0 < p i) (x : ℕ) : 0 < extend p x := by
   · exact hp _
   exact zero_lt_one
 
-def chron (w : List (Fin n)) : Word := (w.map Fin.val).reverse
-
 @[simp] theorem chron_cons (i : Fin n) (w : List (Fin n)) :
     chron (i::w) = chron w ++ [i.val] := by simp [chron]
 
@@ -68,8 +68,6 @@ theorem valid (u : List (Fin n)) : (chron u).toFinset ⊆ range n := by
   simp [chron] at hx
   obtain ⟨i,_,rfl⟩ := hx
   exact mem_range.mpr i.isLt
-
-def mean (p : Fin n → ℝ) (t : ℕ) (f : Word → ℝ) := avg p t fun w => f (chron w)
 
 theorem expand (p : Fin n → ℝ) (t : ℕ) (f : Word → ℝ) :
     mean p t f = ∑ w ∈ words n t, mass (extend p) w * f w := by

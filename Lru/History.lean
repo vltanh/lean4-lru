@@ -1,4 +1,9 @@
-import Lru.Barrier
+module
+
+public import Lru.Barrier
+
+@[expose] public section
+
 /-! Rank insertion, the gamma envelope, and the transition scale.
 No use of an asymptotic characteristic-time approximation. -/
 namespace Lru.History
@@ -21,7 +26,7 @@ theorem insert_sum {A : Type} (s : Finset A) (q loss : A → ℝ) (α M : ℝ)
     (cost : ∀ i ∈ s, loss i ≤ q i * (α*M)) :
     (∑ i ∈ s, q i) + (∑ i ∈ s, loss i) ≤ (∑ i ∈ s, q i)*(1 + α*M) := by
   rw [mul_add,mul_one,Finset.sum_mul]
-  exact add_le_add_left (sum_le_sum cost) _
+  exact add_le_add_right (sum_le_sum cost) _
 
 /-- Maximizing over thresholds can be bounded by integrating the
 pointwise positive part with an independent gamma draw G. -/
@@ -100,7 +105,7 @@ theorem rate_gap {z e : ℝ} (hz : 0 < z) (he : 0 < e) (ee : e < 1)
   apply r.trans
   unfold I
   rw [log_mul p.ne' hz.ne']
-  have eq : (1-e)⁻¹ - 1 = e*(1-e)⁻¹ := by field_simp
+  have eq : (1-e)⁻¹ - 1 = e*(1-e)⁻¹ := by field_simp; ring
   have eq' : e*z-e*(z/(1+e)) = e^2/(1+e)*z := by field_simp; ring
   linarith [mul_le_mul_of_nonneg_left d he.le]
 end

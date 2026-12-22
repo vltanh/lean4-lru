@@ -1,4 +1,8 @@
-import Lru.Numbers
+module
+
+public import Lru.Numbers
+
+@[expose] public section
 
 /-! Expected counts can be used without treating dependent replacement
 events as independent. All horizon bounds below are deterministic

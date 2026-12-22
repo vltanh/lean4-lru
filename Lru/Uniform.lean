@@ -1,4 +1,9 @@
-import Lru.Phases
+module
+
+public import Lru.Phases
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -12,7 +17,7 @@ theorem gap_full (i : I) (s : Finset I) (hi : i ∉ s) (le : k ≤ s.card)
   | cons x w ih =>
     by_cases h : x=i
     · simp [gap,h,hi,gate,le]
-    rw [gap,if_neg h]
+    rw [gap,ite_eq_right h]
     exact ih _ (by simp [hi,Ne.symm h]) (le.trans (card_le_card (subset_insert ..)))
       ((List.mem_cons.mp hw).resolve_left (Ne.symm h))
 
@@ -21,18 +26,18 @@ theorem omitted (w : List I) (s : Finset I) (hs : s.card ≤ k) :
     ∃ i, i ∉ s ∧ (i ∈ w → gap k i s w = 1) := by
   induction w generalizing s with
   | nil =>
-    obtain ⟨i,_,h⟩ := exists_mem_not_mem_of_card_lt_card
+    obtain ⟨i,_,h⟩ := exists_mem_notMem_of_card_lt_card
       (s:=s) (t:=univ) (by rw [card_univ,size];omega)
     exact ⟨i,h,by simp⟩
   | cons x w ih =>
     rcases hs.eq_or_lt with e|e
-    · obtain ⟨i,_,h⟩ := exists_mem_not_mem_of_card_lt_card
+    · obtain ⟨i,_,h⟩ := exists_mem_notMem_of_card_lt_card
         (s:=s) (t:=univ) (by rw [card_univ,size];omega)
       exact ⟨i,h,gap_full _ _ h e.ge _⟩
     obtain ⟨i,hi,g⟩ := ih (insert x s) ((card_insert_le ..).trans e)
     rw [mem_insert,not_or] at hi
     refine ⟨i,hi.2,fun mem => ?_⟩
-    rw [gap,if_neg (Ne.symm hi.1)]
+    rw [gap,ite_eq_right (Ne.symm hi.1)]
     exact g ((List.mem_cons.mp mem).resolve_left hi.1)
 
 theorem gap_nn (i : I) (s : Finset I) (w : List I) : 0 ≤ gap k i s w := by
@@ -53,12 +58,11 @@ theorem one_absent (w : List I) :
     unfold LRU distinct
     rw [again,List.toFinset_cons]
     by_cases hx : x ∈ w
-    · rw [insert_eq_of_mem (List.mem_toFinset.mpr hx),if_pos hx];ring
-    rw [card_insert_of_not_mem (by simpa using hx),if_neg hx];push_cast;ring
+    · rw [insert_eq_of_mem (List.mem_toFinset.mpr hx),ite_eq_left hx];ring
+    rw [card_insert_of_notMem (by simpa using hx),ite_eq_right hx];push_cast;ring
   simp_rw [e]
   apply le_trans _ (single_le_sum (f:=fun x => (if x ∈ w then (0:ℝ) else 1)+gap k x ∅ w)
     (fun x _ => add_nonneg (by split <;> norm_num) (gap_nn ..)) (mem_univ i))
-  dsimp only
   split
   next hi => rw [h hi,zero_add]
   exact le_add_of_nonneg_right (gap_nn ..)
@@ -77,7 +81,6 @@ theorem one_debt (w : List I) : ∑ x, (debt k (x::w)-debt k w) ≤ 2 := by
   unfold a
   rw [mul_div_cancel₀ _ (by positivity)]
 
-def uniform (k : ℕ) (_i : I) : ℝ := 1/((k:ℝ)+1)
 omit [DecidableEq I] [Fintype I] in
 theorem upos (k : ℕ) (i : I) : 0 < uniform k i := by unfold uniform; positivity
 omit [DecidableEq I] in

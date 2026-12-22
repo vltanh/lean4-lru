@@ -1,5 +1,10 @@
-import Lru.Barrier
-import Mathlib.Data.Fintype.Option
+module
+
+public import Lru.Barrier
+public import Mathlib.Data.Fintype.Option
+
+@[expose] public section
+
 /-! Core learning. We use the expectation operator of a test on the
 finite set C of possible cores. No independence between different
 tests is needed for the cycle induction. -/
@@ -84,8 +89,8 @@ theorem cycle (tests : Tests T d q r ε) (w : List A) (x : C)
       linarith
     have point (y : C) : E T d w y ≤ d y + w.length * ε - if y = x then u else 0 := by
       by_cases e : y = x
-      · subst y; rw [if_pos rfl]; exact ih ⟨t,ht,hu⟩
-      rw [if_neg e,sub_zero]
+      · subst y; rw [ite_eq_left rfl]; exact ih ⟨t,ht,hu⟩
+      rw [ite_eq_right e,sub_zero]
       exact crude tests w y
     apply le_trans (sum_le_sum (s:=univ) fun y _ =>
       mul_le_mul_of_nonneg_left (point y) (tests.pos a x y))
@@ -120,7 +125,7 @@ theorem iterate (f : ℕ → ℝ) (a b : ℝ) (pa : 0 < a) (ua : a ≤ 1)
 theorem exponential (a : ℝ) (ha : a ≤ 1) (n : ℕ) :
     (1-a)^n ≤ Real.exp (-(n:ℝ)*a) := by
   have h : 1-a ≤ Real.exp (-a) := by linarith [Real.add_one_le_exp (-a)]
-  rw [neg_mul, ← mul_neg, Real.exp_nat_mul]
+  rw [neg_mul, ← mul_neg, Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (sub_nonneg.mpr ha) h n
 
 /-- The one-step Poisson equation of the spare chain, written in
@@ -140,7 +145,7 @@ theorem epoch (f : ℕ → ℝ) (h c J u v : ℝ) (j n : ℕ)
     f n ≤ h * (Real.exp (-c))^j + (J/c)*(u/v)^j := by
   have vp : 0 < v := by linarith
   have α : c*v^j ≤ 1 :=
-    mul_le_one₀ uc (pow_nonneg vp.le _) (pow_le_one₀ vp.le uv)
+    (mul_le_of_le_one_left (pow_nonneg vp.le _) uc).trans (pow_le_one₀ vp.le uv)
   have bound := iterate f (c*v^j) (J*u^j) (by positivity) α (by positivity) step n
   have many : (j:ℝ) ≤ (n:ℝ)*v^j := by
     calc
@@ -151,11 +156,11 @@ theorem epoch (f : ℕ → ℝ) (h c J u v : ℝ) (j n : ℕ)
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast pn) (by positivity)
   have ex : (1-c*v^j)^n ≤ (Real.exp (-c))^j := by
     apply (exponential _ α _).trans
-    rw [← Real.exp_nat_mul,Real.exp_le_exp]
+    rw [← Real.exp_natCast_mul,Real.exp_le_exp]
     linarith [mul_le_mul_of_nonneg_right many pc.le]
   apply bound.trans
   rw [show J*u^j/(c*v^j) = J/c*(u/v)^j by rw [div_pow]; field_simp]
-  apply add_le_add_right
+  apply add_le_add_left
   rw [mul_comm h]
   exact mul_le_mul ex fh f0 (by positivity)
 

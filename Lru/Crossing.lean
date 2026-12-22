@@ -1,4 +1,9 @@
-import Lru.Telescope
+module
+
+public import Lru.Telescope
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -40,15 +45,15 @@ theorem crossing (hp : ∀ i, 0 < p i) (sub : H ⊆ u) {t : ℝ} (ht : 0 ≤ t) 
           obtain ⟨m,n⟩ := mem_sdiff.mp hi
           exact mem_sdiff.mpr ⟨sub m,fun x => n (mem_inter.mp x).1⟩
         apply (card_le_card inc).trans
-        rw [card_sdiff inter_subset_right,card_sdiff sub]
+        rw [card_sdiff_of_subset inter_subset_right,card_sdiff_of_subset sub]
         omega
       have e : H.filter (fun i => i ∉ s) = H \ s := by ext; simp
-      simp only [g,f,gate,if_pos h]
+      simp only [g,f,gate,ite_eq_left h]
       have z (i : I) : (if i ∈ s then (0:ℝ) else 1) = if i ∉ s then 1 else 0 := by split_ifs <;> simp_all
       simp_rw [z]
       rw [← sum_filter,e,sum_const,nsmul_eq_mul,mul_one]
       exact_mod_cast c
-    simp only [g,f,gate,if_neg h,ite_self,sum_const_zero]
+    simp only [g,f,gate,ite_eq_right h,ite_self,sum_const_zero]
     positivity
   rw [sum_mul]
   apply le_trans (sum_le_sum (fun i _ => one i))
@@ -97,7 +102,7 @@ theorem priceD (hp : ∀ i, 0 < p i) (ht : 0 < θ)
       have t : 1/exp (p i*θ) ≤ 1/2 := one_div_le_one_div_of_le (by norm_num)
         (by linarith [add_one_le_exp (p i*θ)])
       linarith
-    rw [sum_const,nsmul_eq_mul,card_insert_of_not_mem nj] at a
+    rw [sum_const,nsmul_eq_mul,card_insert_of_notMem nj] at a
     push_cast at a
     linarith
   have m : (p j*θ)*w ≤ ∑ i ∈ H, y p (θ/2) i := by

@@ -1,4 +1,9 @@
-import Lru.Projected
+module
+
+public import Lru.Projected
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -16,7 +21,7 @@ theorem tiny_set {i x : I} (hi : i ∉ S) (hx : x ∈ S) {s : Finset I}
     (free : i ∉ s) (sub : s ⊆ insert x Sᶜ) :
     gate univ k s = 0 := by
   have d := card_le_card (insert_subset (mem_insert_of_mem (mem_compl.mpr hi)) sub)
-  rw [card_insert_of_not_mem free,card_insert_of_not_mem (by simp [hx])] at d
+  rw [card_insert_of_notMem free,card_insert_of_notMem (by simp [hx])] at d
   simp [gate,show ¬ k ≤ s.card by omega]
 
 include size in
@@ -29,11 +34,11 @@ theorem one_left {i x : I} (hi : i ∉ S) (hx : x ∈ S) (w : List I)
   | cons j w ih =>
     rw [gap,race]
     by_cases e : j=i
-    · rw [if_pos e,if_pos e]
+    · rw [ite_eq_left e,ite_eq_left e]
       split
       · exact le_rfl
       next f => rw [tiny_set S size hi hx f sub]
-    rw [if_neg e,if_neg e]
+    rw [ite_eq_right e,ite_eq_right e]
     split
     · exact gap_le ..
     next h =>
@@ -53,7 +58,7 @@ theorem fast_gap {i : I} (hi : i ∉ S) (w : List I) (s : Finset I) (sub : s ⊆
     by_cases e : j=i
     · have lt : ¬ k ≤ s.card := by have := card_le_card sub;omega
       simp [e,gate,lt]
-    rw [if_neg e,if_neg e]
+    rw [ite_eq_right e,ite_eq_right e]
     split
     next h => exact one_left S size hi h _ _ (insert_subset (mem_insert_self _ _) (sub.trans (subset_insert _ _)))
     next h => exact ih _ (insert_subset (mem_compl.mpr h) sub)
@@ -73,7 +78,7 @@ theorem slow_hit {i : I} (w : List I) (h : last S w=some i)
     by_cases e : j=i
     · have lt : ¬ k ≤ s.card := by have := card_le_card sub;omega
       simp [e,gap,gate,lt]
-    rw [gap,if_neg e];exact m.2
+    rw [gap,ite_eq_right e];exact m.2
 
 include size in
 theorem upper (w : List I) : LRU k w ≤ base S w + extra S w := by
@@ -82,7 +87,7 @@ theorem upper (w : List I) : LRU k w ≤ base S w + extra S w := by
   | cons x w ih =>
     rw [base,extra,charge]
     by_cases h : x ∈ S
-    · rw [if_pos h,if_pos h]
+    · rw [ite_eq_left h,ite_eq_left h]
       split
       next a =>
         obtain ⟨b,c⟩ := slow_hit S size w a ∅ (empty_subset _)
@@ -90,13 +95,13 @@ theorem upper (w : List I) : LRU k w ≤ base S w + extra S w := by
           simp [LRU,distinct,again,c,insert_eq_of_mem (List.mem_toFinset.mpr b)]
         simpa [e] using ih
       linarith only [ih,next_le k x w]
-    rw [if_neg h,if_neg h]
+    rw [ite_eq_right h,ite_eq_right h]
     have v : LRU k (x::w) = LRU k w + (if x ∈ w then 0 else 1) + gap k x ∅ w := by
       unfold LRU distinct
       rw [again,List.toFinset_cons]
       by_cases hx : x ∈ w
-      · rw [insert_eq_of_mem (List.mem_toFinset.mpr hx),if_pos hx];ring
-      rw [card_insert_of_not_mem (by simpa using hx),if_neg hx];push_cast;ring
+      · rw [insert_eq_of_mem (List.mem_toFinset.mpr hx),ite_eq_left hx];ring
+      rw [card_insert_of_notMem (by simpa using hx),ite_eq_right hx];push_cast;ring
     linarith only [v,ih,fast_gap S size h w ∅ (empty_subset _)]
 
 end Split

@@ -1,33 +1,16 @@
-import Mathlib.Data.Finset.Powerset
+module
+
+public import Lru.Defs
+public import Mathlib.Data.Finset.Powerset
+
+@[expose] public section
 
 /-! Chronological traces. A cut witnesses a strict difference in backward
 K-distance without assigning a numeric value to infinite distance. -/
 namespace Lru
-abbrev Word := List ℕ
-abbrev Cache := Finset ℕ
-
-/-- The erase-in-place observation, with the most recent request at the right. -/
-def observe (k : ℕ) : Word → List (Option ℕ)
-  | [] => []
-  | x :: xs => (if k ≤ xs.count x then none else some x) :: observe k xs
 
 @[simp] theorem obs_length (k : ℕ) (w : Word) : (observe k w).length = w.length := by
   induction w <;> simp_all [observe]
-
-/-- Exactly the part of the demand rule used below. Priority says that
-if an evicted page has K references since a cut, then so do all the other
-residents. This applies to every way of breaking infinite-age ties. -/
-structure Rule (m k : ℕ) where
-  run : Word → Cache
-  empty : run [] = ∅
-  bound (w) : (run w).card ≤ m
-  admission (w x) : x ∈ run (w ++ [x])
-  hit (w x) : x ∈ run w → run (w ++ [x]) = run w
-  only (w x) : run (w ++ [x]) ⊆ insert x (run w)
-  full (w x y) : y ∈ run w → y ∉ run (w ++ [x]) → (run w).card = m
-  priority (p u : Word) (x y z : ℕ) :
-    y ∈ run (p ++ u) → y ∉ run ((p ++ u) ++ [x]) →
-    z ∈ run (p ++ u) → k ≤ u.count y → k ≤ u.count z
 
 variable {m k : ℕ}
 
@@ -62,7 +45,7 @@ theorem Rule.shield (R : Rule m k) (hk : 0 < k) (p u : Word) (G : Cache)
       intro a ha
       apply cover a
       rw [List.count_append]; omega
-    rw [List.count_append, List.count_singleton, if_neg (by simpa using e)] at freq
+    rw [List.count_append, List.count_singleton, ite_eq_right (by simpa using e)] at freq
     exact R.stay p u G small c x y (by omega) (ih c (by omega))
 
 /-- A full protected set and the next distinct request force the entire set. -/
@@ -79,7 +62,7 @@ theorem Rule.force (R : Rule m k) (hk : 0 < k) (p u : Word) (G : Cache)
     · subst y; exact R.admission _ _
     have f := (cut y).mpr h
     exact R.stay p u G small c x y f (R.shield hk p u G small c y f)
-  · rw [Finset.card_insert_of_not_mem fresh, size]
+  · rw [Finset.card_insert_of_notMem fresh, size]
     apply R.bound
 
 theorem Rule.repeat_hit (R : Rule m k) (w : Word) (x j : ℕ)
@@ -118,9 +101,9 @@ theorem last_difference (u v : Word) (h : observe k u = observe k v) (ne : u ≠
         refine ⟨[a], [b], u, a, b, rfl, rfl, ?_, ?_, ?_⟩
         · intro h'; subst b; exact ne rfl
         · by_contra bad
-          by_cases f : k ≤ u.count b <;> simp_all [bad]
+          by_cases f : k ≤ u.count b <;> simp_all
         · by_contra bad
-          by_cases f : k ≤ u.count a <;> simp_all [bad]
+          by_cases f : k ≤ u.count a <;> simp_all
       obtain ⟨p,q,s,x,y,rfl,rfl,e',hx,hy⟩ := ih v h.2 e
       exact ⟨a::p,b::q,s,x,y,rfl,rfl,e',hx,hy⟩
 
@@ -133,7 +116,7 @@ theorem first_cut (u : Word) (hk : 0 < k) (ex : ∃ a, k ≤ u.count a) :
     by_cases c : ∃ b, k ≤ u.count b
     · obtain ⟨p,v,y,rfl,e⟩ := ih c
       exact ⟨a::p,v,y,rfl,e⟩
-    push_neg at c
+    push Not at c
     obtain ⟨b,hb⟩ := ex
     rw [List.count_cons] at hb
     have ab : a = b := by
@@ -145,7 +128,7 @@ theorem first_cut (u : Word) (hk : 0 < k) (ex : ∃ a, k ≤ u.count a) :
     intro y
     by_cases e : a = y
     · subst y; simpa [List.count_cons] using hb
-    · simp [List.count_cons, e, Ne.symm e, not_le.mpr (c y)]
+    · simp [e, Ne.symm e, not_le.mpr (c y)]
 
 /-- Two saturated labels in a common suffix synchronize any pair of
 two-slot runs, even with different initial histories or tie rules. -/
@@ -177,9 +160,6 @@ theorem sync_two (R T : Rule 2 k) (hk : 0 < k) (p q u : Word)
     · rw [eu, ← List.append_assoc p, ← List.append_assoc q,
           R.force hk _ _ _ (by simp) cut a (by simpa using e),
           T.force hk _ _ _ (by simp) cut a (by simpa using e)]
-
-def Recoverable (R : Rule m k) : Prop :=
-  ∀ u v, observe k u = observe k v → R.run u = R.run v
 
 theorem recover_two (R : Rule 2 k) (hk : 0 < k) : Recoverable R := by
   intro u v eq

@@ -1,5 +1,10 @@
-import Lru.Comparison
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+module
+
+public import Lru.Comparison
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -32,6 +37,7 @@ theorem separated {i j : I} (ne : i ≠ j) {k : ℕ} (hk : 2 ≤ k) (le : p j �
         have q : 1+t ≠ 0 := by positivity
         have l := (u.log q).sub ((g.div u q).mul (g.log pt.ne'))
         convert l using 1
+        simp only [Pi.div_apply]
         field_simp;ring
       apply rising leq
       · intro t ht;exact (d t (by linarith [ht.1])).continuousAt.continuousWithinAt

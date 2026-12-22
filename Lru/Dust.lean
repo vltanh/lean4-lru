@@ -1,4 +1,8 @@
-import Lru.Square
+module
+
+public import Lru.Square
+
+@[expose] public section
 
 /-!
 One frequent label and many individually rare labels. The estimates
@@ -27,7 +31,7 @@ theorem bound_step (x i : ℕ) (w : Word) :
         simp [List.count_eq_zero_of_not_mem o]
       simpa [eq] using h _ ne
     simp [bad,h,e,next]
-  rw [bad,bad,if_neg h]
+  rw [bad,bad,ite_eq_right h]
   split_ifs <;> norm_num
 
 theorem small (hd : 0 ≤ δ) (tail : ∀ i ≠ a, p i ≤ δ)
@@ -36,7 +40,7 @@ theorem small (hd : 0 ≤ δ) (tail : ∀ i ≠ a, p i ≤ δ)
   · apply sum_le_sum
     intro i hi
     obtain ⟨ne,seen⟩ := mem_erase.mp hi
-    rw [extend,dif_pos (mem_range.mp (hw seen))]
+    rw [extend,dite_eq_left (mem_range.mp (hw seen))]
     exact tail _ (fun e => ne (congrArg Fin.val e))
   rw [sum_const,nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr
@@ -65,7 +69,7 @@ theorem bad_bound (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1) (hd : 0 ≤ δ)
         mul_le_mul_of_nonneg_left (bound_step a.val i.val w) (hp i).le
       apply h.trans
       simp only [mul_add,sum_add_distrib,← sum_mul,hn,one_mul]
-      apply add_le_add_left
+      apply add_le_add_right
       let c := w.toFinset.erase a.val
       have e (i : Fin n) : p i * (if i.val ∈ c then (1:ℝ) else 0) =
           if i.val ∈ c then extend p i.val else 0 := by split <;> simp
@@ -111,7 +115,7 @@ theorem predict_step (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
       rw [extend_val] at z
       unfold score at *
       linarith
-    rw [bad,if_neg h]; linarith
+    rw [bad,ite_eq_right h]; linarith
   have e (i : Fin n) : credit a.val (w ++ [i.val]) =
       credit a.val w + if i = a then 1 else 0 := by
     have b : (w.count a.val:ℝ) ≤ 1 := by exact_mod_cast (show w.count a.val ≤ 1 by omega)
@@ -120,7 +124,7 @@ theorem predict_step (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
         min_eq_right (by linarith : (w.count a.val:ℝ)+1 ≤ 2)]
     simp [credit,eq,Fin.val_inj]
   simp only [e,mul_add,sum_add_distrib,← sum_mul,hn,one_mul,mul_ite,mul_one,mul_zero,
-    sum_ite_eq',mem_univ,if_true]
+    sum_ite_eq',mem_univ,ite_true]
   linarith
 
 theorem forecast_bound (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)

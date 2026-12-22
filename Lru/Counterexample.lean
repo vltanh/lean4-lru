@@ -1,11 +1,11 @@
-import Lru.Amplification
+module
+
+public import Lru.Amplification
+
+@[expose] public section
 
 namespace Lru.Witness
 noncomputable section
-
-def missWeight (n : ℕ → ℝ) (c : Cache) : ℝ :=
-  (if 0 ∈ c then 0 else n 0) + (if 1 ∈ c then 0 else n 1) +
-  (if 2 ∈ c then 0 else n 2)
 
 /-- Both policies are functions of the censored history. For the
 specified observation the exact conditional costs are 8/25 and 7/25. -/
@@ -26,10 +26,6 @@ theorem strict_counterexample (R : Rule 2 2) :
   have pos : (0:ℝ) < denominator := by exact_mod_cast pd
   simp [missWeight,hl,hp]
   constructor <;> field_simp <;> linarith
-
-def joint (r : ℝ) (s x : ℕ) :=
-  wt 1 r r x * total s 1 r r + wt r 1 r x * total s r 1 r +
-    wt r r 1 x * total s r r 1
 
 theorem nonempty_gap (n : ℕ) : ∃ v, v ∈ gaps n := by
   induction n with

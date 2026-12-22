@@ -1,16 +1,14 @@
-import Lru.Decoder
+module
+
+public import Lru.Decoder
+
+@[expose] public section
 
 namespace Lru.Barrier
 noncomputable section
 open Finset
 variable {H S X : Type} [Fintype H] [Fintype S] [Fintype X]
 variable [Nonempty H] [Nonempty S] [DecidableEq X]
-
-/-- Difference of expected miss probabilities, summed over the laws.
-A protected h-set and one temporary page attain hit mass h*a + b. -/
-def excess (h : ℕ) (a b : ℝ) (law : H → X → ℝ) (c : S → Finset X)
-    (P : H → S → ℝ) :=
-  ∑ s, ∑ i, P i s * ((h:ℝ)*a + b - ∑ x ∈ c s, law i x)
 
 omit [Nonempty H] [Nonempty S] [Fintype X] in
 theorem miss_cost (h : ℕ) (a b : ℝ) (ab : b < a) (law : H → X → ℝ)

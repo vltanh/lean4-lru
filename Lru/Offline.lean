@@ -1,45 +1,15 @@
-import Lru.Stream
+module
+
+public import Lru.Stream
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
 variable {I : Type} [DecidableEq I] [Fintype I]
 
-/-- All legal pager paths, with newest request on the left. The existential
-choice of victim can use the entire word. -/
-inductive Run (k : ℕ) : List I → Finset I → ℕ → Prop
-  | start : Run k [] ∅ 0
-  | hit {w c m i} : Run k w c m → i ∈ c → Run k (i::w) c m
-  | fill {w c m i} : Run k w c m → i ∉ c → c.card < k → Run k (i::w) (insert i c) (m+1)
-  | evict {w c m i j} : Run k w c m → i ∉ c → c.card = k → j ∈ c →
-      Run k (i::w) (insert i (c.erase j)) (m+1)
-
 variable {k : ℕ} {w z : List I} {c : Finset I} {m : ℕ}
-omit [Fintype I] in
-theorem Run.cap (r : Run k w c m) : c.card ≤ k := by
-  induction r with
-  | start => simp
-  | hit _ _ ih => exact ih
-  | fill _ _ h _ => exact (card_insert_le ..).trans h
-  | evict _ _ h hj _ =>
-    apply (card_insert_le ..).trans
-    have := card_pos.mpr ⟨_,hj⟩
-    rw [card_erase_of_mem hj]; omega
-
-omit [Fintype I] in
-theorem exists_run (hk : 0 < k) (w : List I) : ∃ m, ∃ c, Run k w c m := by
-  induction w with
-  | nil => exact ⟨0,∅,.start⟩
-  | cons i w ih =>
-    obtain ⟨m,c,r⟩ := ih
-    by_cases h : i ∈ c
-    · exact ⟨_,_,r.hit h⟩
-    rcases r.cap.eq_or_lt with e | e
-    · obtain ⟨j,hj⟩ := card_pos.mp (hk.trans_eq e.symm)
-      exact ⟨_,_,r.evict h e hj⟩
-    exact ⟨_,_,r.fill h e⟩
-
-open Classical in
-def OPT (hk : 0 < k) (w : List I) : ℝ := (Nat.find (exists_run hk w) : ℝ)
 
 theorem optimal (hk : 0 < k) (w : List I) :
     ∃ m c, Run k w c m ∧ (m:ℝ) = OPT hk w := by

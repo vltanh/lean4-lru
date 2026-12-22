@@ -1,4 +1,8 @@
-import Lru.Charge
+module
+
+public import Lru.Charge
+
+@[expose] public section
 
 /-!
 Full-history LRU-K from empty caches. Every quantity below is defined on the

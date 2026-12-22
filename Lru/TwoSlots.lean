@@ -1,4 +1,9 @@
-import Lru.Collision
+module
+
+public import Lru.Collision
+
+@[expose] public section
+
 namespace Lru.Price.Two
 noncomputable section
 open Finset
@@ -12,7 +17,7 @@ theorem pair_formula (b : I) : pairs p b = 1-square p-2*p b+2*p b^2 := by
       p a*(1-p b) - p a^2 - (if a=b then p b*(1-2*p b) else 0) := by
     by_cases h : a=b <;> simp [h] <;> ring
   unfold pairs square
-  simp only [q,sum_sub_distrib,← sum_mul,hn,sum_ite_eq',mem_univ,if_true]
+  simp only [q,sum_sub_distrib,← sum_mul,hn,sum_ite_eq',mem_univ,ite_true]
   ring
 
 omit [DecidableEq I] in
@@ -55,10 +60,10 @@ theorem total_rate {z : I} (top : ∀ i, p i ≤ p z) (lt : ∀ i, p i < 1) :
         2*(p i*(if i=z then 0 else 1-p z-p i)) := by
       by_cases e : i=z
       · simp [e]
-      rw [if_neg e,if_neg e,zero_add]
+      rw [ite_eq_right e,ite_eq_right e,zero_add]
       linarith only [mul_le_mul_of_nonneg_left (both i e).2 (hp i).le]
     have g := sum_le_sum (s:=univ) (fun i _ => h i)
-    rw [sum_add_distrib,← mul_sum,sum_ite_eq',if_pos (mem_univ z)] at g
+    rw [sum_add_distrib,← mul_sum,sum_ite_eq',ite_eq_left (mem_univ z)] at g
     unfold pairs at prod
     linarith only [g,prod]
   obtain ⟨nn,le,cube⟩ := moments hp hn top
@@ -151,7 +156,7 @@ theorem two_collision {p : I → ℝ} (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1
     (hk : 0 < 2) (n : ℕ) :
     avg p n (LRU 2) ≤ (2-(square p)^2)*avg p n (OPT hk) := by
   have ne : (univ : Finset I).Nonempty := by
-    by_contra! h
+    by_contra h
     rw [Finset.not_nonempty_iff_eq_empty.mp h,sum_empty] at hn
     norm_num at hn
   obtain ⟨z,_,mz⟩ := exists_max_image univ p ne

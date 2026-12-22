@@ -1,4 +1,9 @@
-import Lru.Price
+module
+
+public import Lru.Price
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -37,7 +42,7 @@ theorem heads_total (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1) (ht : 0 < θ)
       by_cases x : i ∈ H
       · exact order i x j jh
       exact hmin i (mem_sdiff.mpr ⟨(mem_erase.mp hi).2,x⟩)
-    have c := one_exact hp hn hk ht bal sub' (not_mem_erase j _) sm n
+    have c := one_exact hp hn hk ht bal sub' (notMem_erase j _) sm n
     unfold inc at c
     rw [Vsub,insert_erase ju] at c
     have ee : u.erase j \ H = (u \ H).erase j := by ext; simp; tauto
@@ -82,7 +87,7 @@ theorem gap_first (k : ℕ) (i : I) (s : Finset I) (w : List I) (h : i ∉ w) :
   | nil => rfl
   | cons x w ih =>
     obtain ⟨e,g⟩ := not_or.mp (mt List.mem_cons.mpr h)
-    rw [gap,if_neg (Ne.symm e)]
+    rw [gap,ite_eq_right (Ne.symm e)]
     exact ih _ g
 
 theorem next_le (k : ℕ) (i : I) (w : List I) :
@@ -92,7 +97,7 @@ theorem next_le (k : ℕ) (i : I) (w : List I) :
   by_cases h : i ∈ w
   · rw [insert_eq_of_mem (List.mem_toFinset.mpr h)]
     linarith [gap_le k i ∅ w]
-  rw [card_insert_of_not_mem (by simpa using h),gap_first k i ∅ w h]
+  rw [card_insert_of_notMem (by simpa using h),gap_first k i ∅ w h]
   push_cast; linarith
 
 omit [Fintype I] in

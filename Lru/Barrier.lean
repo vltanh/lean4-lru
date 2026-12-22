@@ -1,9 +1,14 @@
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Data.Fintype.Prod
+module
+
+public import Lru.Defs
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Data.Fintype.Prod
+
+@[expose] public section
 
 /-! A time-inhomogeneous finite-state learning lower bound. No stationarity,
 irreducibility, convergence of laws or deterministic decisions are assumed.
@@ -126,7 +131,7 @@ theorem saturated (pos : ∀ i s, 0 ≤ P i s) (capacity : Fintype.card S ≤ Fi
   apply le_trans (spread i _ lt)
   have ins : ((A i).erase s)ᶜ = insert s (A i)ᶜ := by
     ext z
-    simp [not_and_or]
+    simp
   rw [ins,sum_insert (by simpa using mem)]
   apply add_le_add le_rfl
   rw [err,← sum_erase_eq_sub (f:=L) (mem_univ s)]

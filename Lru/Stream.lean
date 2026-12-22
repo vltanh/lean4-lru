@@ -1,13 +1,13 @@
-import Lru.InsertPrice
+module
+
+public import Lru.InsertPrice
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
 variable {I : Type} [DecidableEq I] [Fintype I]
-
-/-- Words are newest first. Averaging with replacement, one i.i.d. request at a time. -/
-def avg (p : I → ℝ) : ℕ → (List I → ℝ) → ℝ
-  | 0,f => f []
-  | n+1,f => ∑ i, p i * avg p n (fun w => f (i::w))
 
 variable (p : I → ℝ) (n : ℕ) (f g : List I → ℝ)
 omit [DecidableEq I] in
@@ -53,19 +53,6 @@ theorem concat (m : ℕ) :
   | zero => simp [avg]
   | succ n ih => simp only [Nat.succ_add,avg,ih,List.cons_append]
 
-/-- A repeat miss means at least k different other labels between
-this occurrence and its previous one. The accumulator holds those labels. -/
-def gap (k : ℕ) (i : I) (s : Finset I) : List I → ℝ
-  | [] => 0
-  | x::w => if x=i then (if i ∈ s then 0 else gate univ k s) else gap k i (insert x s) w
-
-def again (k : ℕ) : List I → ℝ
-  | [] => 0
-  | x::w => gap k x ∅ w + again k w
-
-def distinct (w : List I) := (w.toFinset.card : ℝ)
-def LRU (k : ℕ) (w : List I) := distinct w + again k w
-
 omit [Fintype I] in
 theorem dist_nil : distinct ([] : List I) = 0 := by simp [distinct]
 
@@ -75,7 +62,7 @@ theorem gap_zero (k : ℕ) (i : I) (s : Finset I) (h : i ∈ s) (w : List I) : g
   | cons x w ih =>
     rw [gap]
     split
-    · simp [h]
+    · simp
     exact ih _ (mem_insert_of_mem h)
 
 theorem gap_le (k : ℕ) (i : I) (s : Finset I) (w : List I) : gap k i s w ≤ 1 := by
@@ -98,7 +85,7 @@ theorem gap_step (hn : ∑ i, p i = 1) (k : ℕ) (i : I) (s : Finset I) :
     · subst x; simp [gap,gap_zero]
     simp [gap,e]
   simp only [eq,av_add,av_const p n hn,mul_add,sum_add_distrib,mul_ite,mul_zero,sum_ite_eq',
-    mem_univ,if_true]
+    mem_univ,ite_true]
 
 theorem Vstep (f : Pay I) (s : Finset I) : V p f (n+1) s = f s + P p (V p f n) s := by
   unfold V P

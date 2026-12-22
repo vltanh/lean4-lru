@@ -1,0 +1,257 @@
+version: "v0.4"
+
+project:
+  name: Learning and prediction in demand paging
+  description: >-
+    For independent requests from a fixed finite law, full-history LRU-K
+    achieves an expected hit fraction at least the square of the expected
+    hit fraction of its top-ranked prediction set. This is sharp over
+    capacities, laws and positive horizons for every K at least two.
+    With h the maximum entropy in bits of a renormalized subset that fits,
+    ordinary LRU incurs at most 6(1+h) times the expected offline minimum.
+    The factor is at most 1+h for at most two slots or h at most 2/3.
+    Full-history LRU-K admits a 12(1+h) bound, and a uniform family
+    witnesses the order of growth. Further results concern reconstruction
+    from timestamps, a conditional counterexample to LRU-2 optimality and
+    a finite lower bound for randomized controllers with a clock.
+  authors: [The-Anh Vu-Le]
+  responsible_maintainers:
+    - name: The-Anh Vu-Le
+      github: vltanh
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, cs.PF, math.PR]
+  msc2020: ["68W27", "68W40", "60C05", "68P20"]
+
+sources:
+  - title: Learning and prediction in demand paging
+    authors: [The-Anh Vu-Le]
+    type: original-proof
+    location: docs/paper/main.pdf
+    relationship: other
+    note: >-
+      Accompanying research manuscript. The statement labels refer to
+      docs/paper/main.tex. The finite-horizon results use mandatory admission
+      from empty, with a specified ranking for incomplete histories.
+  - title: Stochastic Caching via Subset Entropy
+    authors: [Ravi Kumar, Roie Levin, Joseph Naor, Debmalya Panigrahi]
+    type: article
+    location: https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2
+    relationship: background
+    note: >-
+      Source of the subset entropy parameter and the question in Section 6
+      about linear dependence for LRU. The finite proof compares expected
+      costs directly using a common time scale.
+  - title: An Optimality Proof of the LRU-K Page Replacement Algorithm
+    authors: [Elizabeth J. O'Neil, Patrick E. O'Neil, Gerhard Weikum]
+    type: article
+    location: https://doi.org/10.1145/300515.300518
+    relationship: background
+    note: >-
+      The observation and permutation prior define the conditional experiment.
+      The example addresses the pointwise assertion following Theorem 3.4.
+      Theorem 3.9 uses a smaller competing cache.
+  - title: Amortized Efficiency of List Update and Paging Rules
+    authors: [Daniel D. Sleator, Robert E. Tarjan]
+    type: article
+    location: https://doi.org/10.1145/2786.2793
+    relationship: background
+    note: >-
+      The equal-capacity pathwise comparison follows here by counting
+      distinct pages between offline misses.
+  - title: Principles of Optimal Page Replacement
+    authors: [Alfred V. Aho, Peter J. Denning, Jeffrey D. Ullman]
+    type: article
+    location: https://doi.org/10.1145/321623.321632
+    relationship: background
+    note: The known-law online policy supplies the manuscript's learning benchmark.
+
+related_formalizations:
+  - id: https://github.com/cslib-community/cslib-frontier/tree/f94cbdcf742ad773666384ac98f30f0ee19763e7/CslibFrontier/DataStructure/Paging
+    relationship: independent
+    note: >-
+      CSLib Frontier formalizes pathwise LRU competitiveness and resource
+      augmentation with an explicit recency list. Consulted for comparison.
+      The present proof uses reuse distances and finite product sums.
+
+status:
+  scope: >-
+    The comparison covers Theorems 1.1 and 1.4, the pathwise and stochastic
+    prediction comparisons, the three-page conditional example and its
+    amplification, reconstruction, and the finite lower inequality in
+    Theorem 1.2. The library proves component estimates for the learner,
+    posterior ordering, history length and timeout. The general known-law
+    formula, learner convergence in request time, long-run asymptotics,
+    the clockless argument, fixed-capacity sharpness, stationary proof
+    and stochastic inputs to the timeout estimates are outside the
+    comparison. Rank quadrature, simulation and trace replay are separate.
+    See docs/results.md for scope by statement.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: Codex
+      tool_setup: >-
+        Lean and Mathlib v4.37.1, formalize-math-paper 4.8.1,
+        Lake Comparator, transitive axiom audit, exact Python checks,
+        C++ replay and independent checks of coverage and literature.
+      cost:
+        wall_time: not tracked across the original development
+        spend_usd: not tracked
+        hardware: local machine
+      prompting_notes: Check the integrated proofs against the manuscript and prepare the comparison.
+  spend_usd: not tracked
+  notes: Development history and verification procedure appear in docs/CREDITS.md.
+
+fidelity:
+  divergences: >-
+    The offline run and expectation use newest-first lists. A reversal
+    connects them to chronological cache histories. Empty subsets contribute
+    zero entropy. Lemma 6.3 uses a tangent inequality with the zero-duration
+    quotient equal to zero. The band estimate gives an explicit constant
+    for a head filling the cache. Reconstruction uses natural labels and
+    an abstract cut priority rule realized by the concrete implementation.
+    The unbounded conditional ratio uses unnormalized weights on a suffix
+    for two slots and two timestamps. The finite memory estimate sums
+    over hot sets before averaging and restricts only full configurations.
+    These conventions and the partial results are detailed in docs/results.md.
+
+review:
+  status: agent-reviewed
+  reviewers:
+    - Automated comparison of manuscript claims, proof hypotheses and related literature
+  notes: No external peer review is claimed.
+
+alignment:
+  namespace: Paging
+  statements:
+    - source: "§1"
+      lean: Paging.stamp_cut
+      module: Palomar.Solution
+      status: proved
+      note: A cut locates the Kth most recent request.
+    - source: "§1"
+      lean: Paging.realizes_rule
+      module: Palomar.Solution
+      status: proved
+      note: Realization of the demand rule.
+    - source: "§6"
+      lean: Paging.exact_size
+      module: Palomar.Solution
+      status: proved
+      note: The predictor fills all available slots up to the number of seen labels.
+    - source: "lem:charge"
+      lean: Paging.rank_comparison
+      module: Palomar.Solution
+      status: proved
+      note: The pathwise charge includes the final set discrepancy.
+    - source: "§6"
+      lean: Paging.ordinary_actual
+      module: Palomar.Solution
+      status: proved
+      note: One timestamp gives the ordinary reuse distance cost in expectation.
+    - source: "lem:rank"
+      lean: Paging.dominance
+      module: Palomar.Solution
+      status: proved
+      note: Longer histories improve every increasing set reward in expectation.
+    - source: "lem:rank"
+      lean: Paging.hit_tail
+      module: Palomar.Solution
+      status: proved
+      note: The conditional hit probability meets each threshold at least as often.
+    - source: "lem:quadratic"
+      lean: Paging.quadratic
+      module: Palomar.Solution
+      status: proved
+      note: The fill correction uses zero for the quotient at zero full duration.
+    - source: "eq:square"
+      lean: Paging.hit_chain
+      module: Palomar.Solution
+      status: proved
+      note: Expected hit fractions satisfy the square comparison.
+    - source: "th:main"
+      lean: Paging.ordinary_quadratic
+      module: Palomar.Solution
+      status: proved
+      note: The square comparison in expected misses retains a quadratic saving.
+    - source: "eq:frontier"
+      lean: Paging.sharp_example
+      module: Palomar.Solution
+      status: proved
+      note: A single one-slot law and horizon witness sharpness for every K at least two.
+    - source: "eq:frontier"
+      lean: Paging.exact_frontier
+      module: Palomar.Solution
+      status: proved
+      note: The greatest universal guarantee at prediction level r is r squared.
+    - source: "eq:transfer"
+      lean: Paging.full_history_entropy
+      module: Palomar.Solution
+      status: proved
+      note: The ordinary LRU factor transfers with a credit for the initial fill.
+    - source: "eq:lower"
+      lean: Paging.full_history_lower
+      module: Palomar.Solution
+      status: proved
+      note: Uniform requests on one more page than fits attain logarithmic order.
+    - source: "eq:main"
+      lean: Paging.ordinary_entropy
+      module: Palomar.Solution
+      status: proved
+      note: The piecewise entropy factor bounds ordinary LRU from empty.
+    - source: "entropy"
+      lean: Paging.ordinary_chain
+      module: Palomar.Solution
+      status: proved
+      note: A most popular head of size equal to capacity gives the band width bound.
+    - source: "§10"
+      lean: Paging.entropy_coefficients
+      module: Palomar.Solution
+      status: proved
+      note: The restricted coefficient is one. The unrestricted minimum lies in [1,6].
+    - source: "reconstruct"
+      lean: Paging.reconstruction_iff
+      module: Palomar.Solution
+      status: proved
+      note: Exactly the stated capacities and history lengths permit reconstruction on all words.
+    - source: "short"
+      lean: Paging.pin_legal
+      module: Palomar.Solution
+      status: proved
+      note: On the example catalogue pin satisfies demand admission and capacity.
+    - source: "short"
+      lean: Paging.fiber
+      module: Palomar.Solution
+      status: proved
+      note: The observation determines the displayed pair of possible histories.
+    - source: "short"
+      lean: Paging.posterior
+      module: Palomar.Solution
+      status: proved
+      note: The likelihood denominator is positive and the posterior weights are explicit.
+    - source: "short"
+      lean: Paging.strict_counterexample
+      module: Palomar.Solution
+      status: proved
+      note: At the specified observation the conditional miss costs are 8/25 and 7/25.
+    - source: "§5"
+      lean: Paging.amplified_fiber
+      module: Palomar.Solution
+      status: proved
+      note: The gap construction enumerates the compatible histories.
+    - source: "§5"
+      lean: Paging.arbitrary_factor
+      module: Palomar.Solution
+      status: proved
+      note: The ratio of unnormalized conditional costs is unbounded.
+    - source: "threshold"
+      lean: Paging.empty_lower
+      module: Palomar.Solution
+      status: proved
+      note: The finite lower bound sums excess cost over all hot sets from empty.

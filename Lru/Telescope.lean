@@ -1,5 +1,10 @@
-import Lru.Bands
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
+module
+
+public import Lru.Bands
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology

@@ -1,4 +1,8 @@
-import Lru.Shield
+module
+
+public import Lru.Shield
+
+@[expose] public section
 
 /-!
 A state-dependent charge. When the cache and the predictor disagree,
@@ -29,9 +33,6 @@ theorem cost_mean (hn : ∑ i, p i = 1) (sub : c ⊆ range n) :
   rw [Fin.sum_univ_eq_sum_range (fun x => if x ∈ c then extend p x else 0),
     sum_ite_mem,inter_eq_right.mpr sub]
   rfl
-
-def reserve (p : Fin n → ℝ) (m k : ℕ) (w : Word) : ℝ :=
-  if top m k w ⊆ play m k w then 0 else score p (top m k w)
 
 theorem reserve_nn (hp : ∀ i, 0 < p i) (m k : ℕ) (w : Word) :
     0 ≤ reserve p m k w := by
@@ -65,9 +66,9 @@ theorem local_bound (hm : 0 < m) (hk : 0 < k) (hp : ∀ i, 0 < p i)
       by_cases h : i.val ∈ top m k w
       · have eq : play m k (w ++ [i.val]) = play m k w := (lru hm hk).hit w _ (same h)
         simp [reserve,eq,fixed_top hk (fun _ => h),same,cost,h,same h]
-      rw [cost,cost,if_neg h]
+      rw [cost,cost,ite_eq_right h]
       split <;> push_cast <;> unfold s at * <;> linarith
-    simp only [← mul_assoc,← sum_mul,base,reserve,if_pos same]
+    simp only [← mul_assoc,← sum_mul,base,reserve,ite_eq_left same]
     unfold s
     exact le_of_eq (by ring)
   apply le_trans (b := ∑ i, p i * (1 + (cost (top m k w) i.val : ℝ) * s))
@@ -77,17 +78,14 @@ theorem local_bound (hm : 0 < m) (hk : 0 < k) (hp : ∀ i, 0 < p i)
     have next : reserve p m k (w ++ [i.val]) ≤ s := cap_next hm hk hp w i.val
     by_cases h : i.val ∈ top m k w
     · by_cases hit : i.val ∈ play m k w
-      · simp only [cost,if_pos h,if_pos hit,Nat.cast_zero]; linarith
-      rw [reserve,if_pos (repair hm hk h hit)]
+      · simp only [cost,ite_eq_left h,ite_eq_left hit,Nat.cast_zero]; linarith
+      rw [reserve,ite_eq_left (repair hm hk h hit)]
       simp [cost,h,hit]
-    rw [cost,cost,if_neg h]
+    rw [cost,cost,ite_eq_right h]
     split <;> push_cast <;> linarith
-  simp only [mul_add,mul_one,← mul_assoc,sum_add_distrib,← sum_mul,hn,base,reserve,if_neg same]
+  simp only [mul_add,mul_one,← mul_assoc,sum_add_distrib,← sum_mul,hn,base,reserve,ite_eq_right same]
   unfold s
   exact le_of_eq (by ring)
-
-def actual (p : Fin n → ℝ) (m k t : ℕ) := mean p t fun w => (misses m k w : ℝ)
-def predicted (p : Fin n → ℝ) (m k t : ℕ) := mean p t fun w => (before m k w : ℝ)
 
 theorem total_step (hn : ∑ i, p i = 1) (f : Word → ℕ → ℕ) (t : ℕ) :
     mean p (t+1) (fun w => (total f w : ℝ)) =
@@ -122,7 +120,7 @@ theorem actual_step (hm : 0 < m) (hk : 0 < k) (hp : ∀ i, 0 < p i)
       mean p t (fun w => 1 - score p (top m k w)^2) := by
   unfold actual misses
   rw [total_step hn,mean_step p t (reserve p m k),add_assoc,add_assoc]
-  apply add_le_add_left
+  apply add_le_add_right
   rw [← mean_add,← mean_add]
   apply mean_valid hp
   intro w hw

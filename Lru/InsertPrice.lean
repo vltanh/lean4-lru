@@ -1,4 +1,9 @@
-import Lru.Crossing
+module
+
+public import Lru.Crossing
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -23,8 +28,8 @@ theorem inc_eq (sub : H ⊆ u) (hj : j ∉ u) (s : Finset I) :
     rw [diff_spec u _ i s (sub hi)]
     by_cases r : i ∈ s
     · simp [r]
-    simp only [gate,e,card_insert_of_not_mem (show j ∉ s ∩ u by simp [hj]),r,
-      not_false_eq_true,true_and,if_false]
+    simp only [gate,e,card_insert_of_notMem (show j ∉ s ∩ u by simp [hj]),r,
+      not_false_eq_true,true_and,ite_false]
     split_ifs <;> first | omega | ring
   next h =>
     have e : s ∩ insert j u = s ∩ u := by
@@ -140,7 +145,7 @@ theorem heads (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1) (ht : 0 < θ)
       by_cases x : i ∈ H
       · exact order i x j jh
       exact hmin i (mem_sdiff.mpr ⟨(mem_erase.mp hi).2,x⟩)
-    have c := one_price hp hn ht bal hb group sub' (not_mem_erase j _) sm n
+    have c := one_price hp hn ht bal hb group sub' (notMem_erase j _) sm n
     unfold inc at c
     rw [Vsub,insert_erase ju] at c
     have ee : u.erase j \ H = (u \ H).erase j := by ext; simp; tauto

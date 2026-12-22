@@ -1,4 +1,9 @@
-import Lru.Wait
+module
+
+public import Lru.Wait
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -28,7 +33,7 @@ theorem extra_cost (n : ℕ) : avg p n (extra S) ≤ n*changes p S*factor p S :=
       unfold factor;rw [mul_sum]
       apply sum_le_sum
       intro i hi
-      simp only [if_neg (mem_compl.mp hi)]
+      simp only [ite_eq_right (mem_compl.mp hi)]
       apply (mul_le_mul_of_nonneg_left (double_cost S hp hn (mem_compl.mp hi) n) (hp i).le).trans
       rw [mul_div_cancel₀ _ (hp i).ne',mul_one_div]
     push_cast; linarith only [step,ih]
@@ -46,8 +51,8 @@ theorem bad_step (n : ℕ) :
   rw [bd,sum_mul,← sum_add_distrib]
   apply sum_le_sum
   intro y hy
-  simp only [if_pos hy,bad,av_sum,loss,av_add,sum_add_distrib,mul_add]
-  apply add_le_add_right
+  simp only [ite_eq_left hy,bad,av_sum,loss,av_add,sum_add_distrib,mul_add]
+  apply add_le_add_left
   unfold factor
   rw [mul_sum,mul_sum]
   apply sum_le_sum
@@ -73,7 +78,7 @@ theorem base_step (pos : 0 < mass p S) (n : ℕ) :
       rw [mul_assoc,← div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_left (change_cost S hp hn pos hi n) (hp i).le
     apply le_trans _ (mul_le_mul_of_nonneg_left t (scale_nn S hp))
-    unfold scale;exact le_of_eq (by field_simp;ring)
+    unfold scale;exact le_of_eq (by field_simp)
   rw [mul_sum]
   apply sum_le_sum
   intro i hi

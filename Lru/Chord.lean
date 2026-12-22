@@ -1,4 +1,9 @@
-import Lru.Boundary
+module
+
+public import Lru.Boundary
+
+@[expose] public section
+
 namespace Lru.Price
 noncomputable section
 open Finset Real Filter Topology
@@ -34,9 +39,10 @@ theorem quad_chord {r x : ℝ} (pr : 0 ≤ r) (lr : r ≤ 1) (px : 0 ≤ x) :
         (u.neg.exp.const_sub 1),?_⟩
       have c := exp_chord pr lr (-t)
       rw [mul_neg] at c
+      simp only [Pi.neg_apply]
       linarith only [mul_le_mul_of_nonneg_left c pr])
   have z : occ 0 = 0 := by simp [occ]
-  simp only [mul_zero,z,sub_self,zero_sub] at h
+  simp only [mul_zero,z,sub_self] at h
   linarith
 
 variable {q θ t : ℝ}
@@ -50,20 +56,20 @@ theorem before_cut (pq : 0 < q) (pt : 0 < t) (le : t ≤ θ) :
     occ (q*t) ≤ (q-slopeQ q θ*t)*t := by
   have ht := pt.trans_le le
   have h := quad_chord (show 0 ≤ t/θ by positivity) ((div_le_one ht).mpr le) (mul_pos pq ht).le
-  rw [show t/θ*(q*θ)=q*t by field_simp;ring] at h
+  rw [show t/θ*(q*θ)=q*t by field_simp] at h
   apply h.trans_eq
   unfold slopeQ
-  field_simp;ring
+  field_simp
 
 theorem after_cut (pt : 0 < θ) (le : θ ≤ t) (q : ℝ) :
     occ (q*t) ≤ occ (q*θ)/θ*t := by
   have ht := pt.trans_le le
   have a := exp_chord (show 0 ≤ θ/t by positivity) ((div_le_one ht).mpr le) (-(q*t))
-  rw [show θ/t * -(q*t) = -(q*θ) by field_simp;ring] at a
+  rw [show θ/t * -(q*t) = -(q*θ) by field_simp] at a
   unfold occ
   rw [div_mul_eq_mul_div,le_div_iff₀ pt]
   field_simp at a
-  linarith [(le_div_iff₀ ht).mp a]
+  linarith
 
 variable {p : I → ℝ} {H u : Finset I} {j : I}
 theorem early_prob (hp : ∀ i, 0 < p i) (ht : 0 < θ)
@@ -93,7 +99,7 @@ theorem early_prob (hp : ∀ i, 0 < p i) (ht : 0 < θ)
         exact small i (mem_sdiff.mp h).1
       apply sub_le_sub_left
       exact exp_le_exp.mpr (by unfold x;linarith [mul_le_mul_of_nonneg_right pi ht.le])
-    rw [sum_const,nsmul_eq_mul,card_insert_of_not_mem nj] at a
+    rw [sum_const,nsmul_eq_mul,card_insert_of_notMem nj] at a
     push_cast at a
     exact a
   have m : exp (x-p j*t)*w ≤ ∑ i ∈ H, y p t i := by
