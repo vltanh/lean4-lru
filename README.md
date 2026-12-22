@@ -6,6 +6,8 @@ A cache can predict the next request correctly and still miss. A predictor can c
 
 How much can that restriction cost? If the top pages under LRU-$K$ predict at least a fraction $r$ of requests correctly in expectation, with $0\le r<1$, the cache hits on at least $r^2$ in expectation. For example, an 80% prediction rate guarantees a 64% hit rate. For every $K\ge2$, no larger guarantee follows from the prediction rate alone.
 
+The library's [three-page example](#a-limit-of-conditional-optimality) shows where the classical LRU-$K$ optimality claim needs a qualification. For some request histories, another policy with the same information has a lower probability of missing the next request than LRU-2.
+
 [Paper](docs/paper/main.pdf) · [LaTeX](docs/paper/main.tex) · [Results and proof scope](docs/results.md) · [Prior work](docs/prior-work.md) · [Lean statements](Palomar/Challenge.lean) · [Proofs](Palomar/Solution.lean)
 
 ![The square guarantee and the probabilities of consecutive draws of a frequent page A](docs/figures/square.svg)
@@ -38,7 +40,7 @@ The entry points below link to the library proofs. [Solution](Palomar/Solution.l
 
 The finite proofs follow the manuscript’s suffix exchanges and block estimates. The [results guide](docs/results.md) identifies representation choices and distinguishes complete Lean theorems, estimates with analytic hypotheses, paper proofs and measurements. It covers the logarithmic history threshold against a smaller online cache, the timeout separation and [production trace replay](experiments/production/).
 
-### A conditional miss
+### A limit of conditional optimality
 
 Assign the probabilities $(1,2,3)/6$ uniformly at random to labels $A,B,C$. Retain the last two occurrences of each label, leaving a dot at each erased position. The observation `C·BB·ACA` has exactly the completions `CABBAACA` and `CBBBAACA`. The conditional probabilities of the next request are $(10,8,7)/25$.
 
@@ -47,7 +49,9 @@ Assign the probabilities $(1,2,3)/6$ uniformly at random to labels $A,B,C$. Reta
 | LRU-2 | $A,C$ | $B$ | $8/25$ |
 | Keep $B$ once seen, use the other slot for the latest other page | $A,B$ | $C$ | $7/25$ |
 
-This comparison conditions on a single observation. The square bound averages over all words for each fixed distribution.
+The [Lean proof](Lru/Counterexample.lean) checks that both policies use only the visible history. The cost formula in [O'Neil, O'Neil and Weikum, Theorem 3.4](https://doi.org/10.1145/300515.300518) gives the probabilities in the table. The sentence after the theorem on page 104 says that LRU-$K$ minimizes this cost at every observation. At this observation, keeping $B$ lowers the miss probability by $1/25$.
+
+This example leaves open how the policies compare on average. The square bound averages over all words for each fixed distribution.
 
 ## Proof outline
 
@@ -61,7 +65,9 @@ This comparison conditions on a single observation. The square bound averages ov
 
 ## Prior work
 
-[Kumar, Levin, Naor and Panigrahi](https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2) ask whether the LRU guarantee can grow linearly in subset entropy. The finite comparison gives this dependence from an empty cache. [O'Neil, O'Neil and Weikum](https://doi.org/10.1145/300515.300518) study what the last request times reveal under a random assignment of probabilities. The example above addresses the pointwise assertion following their Theorem 3.4. Their smaller-cache comparison has different hypotheses.
+[Kumar, Levin, Naor and Panigrahi](https://doi.org/10.4230/LIPIcs.APPROX/RANDOM.2026.2) ask whether the LRU guarantee can grow linearly in subset entropy. The finite comparison gives this dependence from an empty cache.
+
+[O'Neil, O'Neil and Weikum, Theorem 3.9](https://doi.org/10.1145/300515.300518) compare LRU-$K$ with a smaller cache whose contents are determined by the visible history. That comparison holds even though the [equal-capacity example](#a-limit-of-conditional-optimality) rules out pointwise optimality.
 
 The [literature review](docs/prior-work.md) compares the models, guarantees and related Lean proofs, including CSLib Frontier's pathwise analysis.
 
